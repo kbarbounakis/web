@@ -1,27 +1,27 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
-var TraceUtils = require('@themost/common').TraceUtils;
-var LangUtils = require('@themost/common').LangUtils;
-var HttpBadRequestError = require('@themost/common').HttpBadRequestError;
-var HttpUnauthorizedError = require('@themost/common').HttpUnauthorizedError;
-var HttpConsumer = require('./consumers').HttpConsumer;
-var DataTypeValidator = require('@themost/data').DataTypeValidator;
-var MinLengthValidator = require('@themost/data').MinLengthValidator;
-var MaxLengthValidator = require('@themost/data').MaxLengthValidator;
-var MinValueValidator = require('@themost/data').MinValueValidator;
-var MaxValueValidator = require('@themost/data').MaxValueValidator;
-var RequiredValidator = require('@themost/data').RequiredValidator;
-var PatternValidator = require('@themost/data').PatternValidator;
+const {
+    TraceUtils,
+    LangUtils,
+    HttpBadRequestError,
+    HttpUnauthorizedError
+} = require('@themost/common');
+const { HttpConsumer } = require('./consumers');
+const {
+    DataTypeValidator,
+    MinLengthValidator,
+    MaxLengthValidator,
+    MinValueValidator,
+    MaxValueValidator,
+    RequiredValidator,
+    PatternValidator
+} = require('@themost/data');
 
-/**
- * @class
- * @constructor
- * @extends Error
- * @augments Error
- */
-function DecoratorError() {
-    DecoratorError.super_.call(this, 'Decorator is not valid on this declaration type.');
+class DecoratorError extends Error {
+    constructor(message) {
+        super(message || 'Decorator is not valid on this declaration type.');
+        this.name = 'DecoratorError';
+    }
 }
-LangUtils.inherits(DecoratorError, Error);
 
 /**
  * @param {string} name
@@ -277,7 +277,7 @@ function httpParam(options) {
                                 }
                                 if (typeof httpParam.maxValue !== 'undefined') {
                                     //--validate max value
-                                    validator = new MaxValueValidator(httpParam.required);
+                                    validator = new MaxValueValidator(httpParam.maxValue);
                                     validator.setContext(context);
                                     validationResult = validator.validateSync(contextParam);
                                     if (validationResult) {
@@ -397,11 +397,11 @@ function httpRoute(url, format, index) {
                        format: format
                    };
                    if (descriptor.value.hasOwnProperty('httpAny') === false) {
-                       // set httpHead if does not exists
+                       // set httpHead if it does not exist
                        if (descriptor.value.hasOwnProperty('httpHead') === false) {
                            descriptor.value.httpHead = true;
                        }
-                       // set httpOptions if does not exists
+                       // set httpOptions if it does not exist
                        if (descriptor.value.hasOwnProperty('httpOptions') === false) {
                            descriptor.value.httpOptions = true;
                        }

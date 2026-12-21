@@ -1,43 +1,43 @@
-// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
-var _ = require('lodash');
+// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
 
-/**
- * @class
- * @param {Function} callable
- * @param {*=} params
- * @constructor
- */
-function HttpConsumer(callable, params) {
-
+class HttpConsumer {
     /**
-     * IMPORTANT NOTE FOR HTTP CONSUMERS
-     * (this an instance of HttpContext)
-     var consumer = new HttpConsumer(function() {
-            console.log(this.request.url)
-         });
+     * @class
+     * @param {Function} callable
+     * @param {*=} params
+     * @constructor
      */
+    constructor(callable, params) {
 
-    if (!_.isFunction(callable)) {
-        throw new TypeError('Consumer must be a function');
+        /**
+         * IMPORTANT NOTE FOR HTTP CONSUMERS
+         * (this an instance of HttpContext)
+         var consumer = new HttpConsumer(function() {
+                console.log(this.request.url)
+             });
+         */
+
+        if (typeof callable !== 'function') {
+            throw new TypeError('Consumer must be a function');
+        }
+        /**
+         * @type {Function}
+         */
+        this.callable = callable;
+        /**
+         * Gets or sets the parameters associated with this consumer
+         */
+        this.params = params;
     }
-    /**
-     * @type {Function}
-     */
-    this.callable = callable;
-    /**
-     * Gets or sets the parameters associated with this consumer
-     */
-    this.params = params;
-}
 
-/**
- * @param {*} context
- * @param {...*} args
- */
-// eslint-disable-next-line no-unused-vars
-HttpConsumer.prototype.run = function(context, args) {
-    return this.callable.apply(context, Array.prototype.slice.call(arguments));
-};
+    /**
+     * @param {*} context
+     * @param {...*} args
+     */
+    run(context, args) {
+        return this.callable.apply(context, Array.prototype.slice.call(arguments));
+    }
+}
 
 module.exports = {
     HttpConsumer

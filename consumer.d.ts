@@ -2,8 +2,8 @@
 import {HttpContext} from "./context";
 
 export declare class HttpConsumer {
-    constructor(callable:(...args: any[])=> Promise<any>, params?: any);
+    constructor(callable:(this: HttpContext,...args: any[]) => Promise<any>, params?: any);
     callable:(...args: any[])=> Promise<any>;
     params?: any;
-    run(context: HttpContext, ...args: any[]);
+    run(context: HttpContext, ...args: any[]): void;
 }
