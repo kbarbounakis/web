@@ -1,13 +1,17 @@
-// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
+// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
+import {HttpRouteConfiguration} from './config';
+
+export declare type HttpRoutePatternFunction = () => string;
+export declare type HttpRouteParserFunction = (value: string) => any;
+
 export declare class HttpRoute {
-    constructor(route: string);
-    constructor(route: any);
+    constructor(route?: string | HttpRouteConfiguration);
     isMatch(urlToMatch: string): boolean;
-    routeData?: any;
-    route?: any;
+    routeData?: Record<string, any>;
+    route?: HttpRouteConfiguration;
     routeIndex?: number;
-    patterns: any;
-    parsers: any;
+    patterns: Record<string, HttpRoutePatternFunction>;
+    parsers: Record<string, HttpRouteParserFunction>;
 }
 
-export declare function createInstance(): HttpRoute;
+export declare function createInstance(route?: string | HttpRouteConfiguration): HttpRoute;
