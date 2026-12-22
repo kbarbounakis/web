@@ -61,6 +61,7 @@
     "@themost/node": "^2.5.2",
     "@themost/peers": "^1.0.2",
     "@themost/query": "^2.15.2",
+    "@themost/sqlite": "^3.26.3",
     "@themost/xml": "^2.5.2",
     "@types/jasmine": "^4.3.1",
     "@types/jest": "^30.0.0",

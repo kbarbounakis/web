@@ -1,10 +1,8 @@
-// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
-var NodeCache = require('node-cache');
-var AbstractMethodError = require("@themost/common").AbstractMethodError;
-var LangUtils = require('@themost/common').LangUtils;
-var Args = require('@themost/common').Args;
-var HttpApplicationService = require('./types').HttpApplicationService;
-var CACHE_ABSOLUTE_EXPIRATION = 0;
+// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
+const NodeCache = require('node-cache');
+const { AbstractMethodError, LangUtils, Args } = require('@themost/common');
+const { HttpApplicationService } = require('./types');
+const CACHE_ABSOLUTE_EXPIRATION = 0;
 
 /**
  * @abstract
@@ -77,8 +75,8 @@ class DefaultCacheStrategy extends CacheStrategy {
     constructor(app) {
         super(app);
         //set absoluteExpiration (from application configuration)
-        var expiration = CACHE_ABSOLUTE_EXPIRATION;
-        var absoluteExpiration = LangUtils.parseInt(app.getConfiguration().getSourceAt('settings/cache/absoluteExpiration'));
+        let expiration = CACHE_ABSOLUTE_EXPIRATION;
+        let absoluteExpiration = LangUtils.parseInt(app.getConfiguration().getSourceAt('settings/cache/absoluteExpiration'));
         if (absoluteExpiration>=0) {
             expiration = absoluteExpiration;
         }
@@ -102,7 +100,7 @@ class DefaultCacheStrategy extends CacheStrategy {
      * @returns {Promise|*}
      */
     add(key, value, absoluteExpiration) {
-        var self = this;
+        const self = this;
         return new Promise(function(resolve, reject) {
             self.rawCache.set(key, value, absoluteExpiration, function(err) {
                 if (err) {
@@ -121,7 +119,7 @@ class DefaultCacheStrategy extends CacheStrategy {
      * @returns {Promise|*}
      */
     remove(key) {
-        var self = this;
+        const self = this;
         return new Promise(function(resolve, reject) {
             self.rawCache.del(key, function(err) {
                 if (err) {
@@ -148,7 +146,7 @@ class DefaultCacheStrategy extends CacheStrategy {
      * @returns {Promise|*}
      */
     get(key) {
-        var self = this;
+        const self = this;
         return new Promise(function(resolve, reject) {
            void self.rawCache.get(key, function(err, result) {
               if (err) {
@@ -167,7 +165,7 @@ class DefaultCacheStrategy extends CacheStrategy {
      * @returns {Promise|*}
      */
     getOrDefault(key, getValue, absoluteExpiration) {
-        var self = this;
+        const self = this;
         Args.check(typeof getValue === 'function','Invalid argument. Expected function.');
         return self.get(key).then(function(res) {
             if (typeof res === 'undefined') {
