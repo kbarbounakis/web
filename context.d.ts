@@ -1,11 +1,20 @@
-// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
+// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
 import {IncomingMessage, ServerResponse} from 'http';
 import {HttpApplication} from "./app";
-import {HttpConfiguration} from "./config";
-import {DefaultDataContext} from '@themost/data';
+import {HttpConfiguration, HttpRouteConfiguration} from "./config";
+import {DataModel, DefaultDataContext} from '@themost/data';
+import {ClientRequest} from 'http';
+
+
+declare interface HttpContextRequest extends ClientRequest {
+	route?: HttpRouteConfiguration;
+	url?: string;
+	routeData?: Record<string, unknown>;
+}
+
 
 export declare class HttpContext extends DefaultDataContext {
-		
+    model(name: any): DataModel;
 	constructor(httpRequest : IncomingMessage, httpResponse : ServerResponse);
 	getApplication(): HttpApplication;
 	getConfiguration(): HttpConfiguration;
@@ -15,9 +24,9 @@ export declare class HttpContext extends DefaultDataContext {
 	cookie(name : string, value : any, expires? : Date, domain? : string, cookiePath? : string): void;
 	getCookie(name : string): any;
 	moment(p : any): void;
-	setCookie(name : string, value : any, expires? : Date, domain? : string, cpath? : string): void;
+	setCookie(name : string, value : any, expires? : Date, domain? : string, cookiePath? : string): void;
 	setLangCookie(lang : any): void;
-	removeCookie(name : string, domain? : string, cpath? : string): string;
+	removeCookie(name : string, domain? : string, cookiePath? : string): string;
 	unattended(fn : Function, callback : Function): void;
 	culture(value? : string): HttpContext;
 	validateAntiForgeryToken(csrfToken? : string): void;
@@ -26,6 +35,7 @@ export declare class HttpContext extends DefaultDataContext {
 	isPost(): boolean;
 	handle(method : string | Array<any>, fn : Function):HttpContext;
 	catch(callback : (() => void) | Function): HttpContext;
+	// noinspection SpellCheckingInspection
 	unhandle(fn : Function): HttpContext;
 	handlePost(fn : Function): HttpContext;
 	handleGet(fn : Function): HttpContext;
@@ -34,8 +44,9 @@ export declare class HttpContext extends DefaultDataContext {
 	currentHandler(value? : any): HttpContext;
 	translate(...text : string[]): string;
 	engine(extension : string): void;
-	request : IncomingMessage;
+	request : HttpContextRequest;
 	response: ServerResponse;
 	resolveUrl(appRelativeUrl: string): string;
 }
+
 

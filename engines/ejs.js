@@ -356,5 +356,6 @@ EjsEngine.createInstance = function createInstance(context) {
 };
 
 module.exports = {
-    EjsEngine
+    EjsEngine,
+    createInstance: EjsEngine.createInstance
 }
