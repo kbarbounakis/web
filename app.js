@@ -1,48 +1,43 @@
-// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
-var HttpError = require('@themost/common').HttpError;
-var HttpServerError = require('@themost/common').HttpServerError;
-var HttpNotFoundError = require('@themost/common').HttpNotFoundError;
-var Args = require('@themost/common').Args;
-var TraceUtils = require('@themost/common').TraceUtils;
-var _ = require('lodash');
-var mvc = require('./mvc');
-var LangUtils = require('@themost/common').LangUtils;
-var path = require("path");
-var fs = require("fs");
-var ejs = require('ejs');
-var url = require('url');
-var http = require('http');
-var SequentialEventEmitter = require('@themost/common').SequentialEventEmitter;
-var DataConfigurationStrategy = require('@themost/data').DataConfigurationStrategy;
-var querystring = require('querystring');
-var crypto = require('crypto');
-var Symbol = require('symbol');
-var HttpHandler = require('./types').HttpHandler;
-var AuthStrategy = require('./handlers/auth').AuthStrategy;
-var DefaultAuthStrategy = require('./handlers/auth').DefaultAuthStrategy;
-var EncryptionStrategy = require('./handlers/auth').EncryptionStrategy;
-var DefaultEncryptionStrategy = require('./handlers/auth').DefaultEncryptionStrategy;
-var CacheStrategy = require('./cache').CacheStrategy;
-var DefaultCacheStrategy = require('./cache').DefaultCacheStrategy;
-var LocalizationStrategy = require('./localization').LocalizationStrategy;
-var DefaultLocalizationStrategy = require('./localization').DefaultLocalizationStrategy;
-var HttpConfiguration = require('./config').HttpConfiguration;
-var HttpApplicationService = require('./types').HttpApplicationService;
-var HttpContext = require('./context').HttpContext;
-var StaticHandler = require('./handlers/static').StaticHandler;
+// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
+const {
+    HttpError,
+    HttpServerError,
+    HttpNotFoundError,
+    Args,
+    TraceUtils,
+    LangUtils,
+    SequentialEventEmitter
+} = require('@themost/common');
+const _ = require('lodash');
+const mvc = require('./mvc');
+const path = require('path');
+const fs = require('fs');
+const ejs = require('ejs');
+const url = require('url');
+const http = require('http');
+const { DataConfigurationStrategy } = require('@themost/data');
+const querystring = require('querystring');
+const crypto = require('crypto');
+const Symbol = require('symbol');
+const { HttpHandler, HttpApplicationService } = require('./types');
+const { AuthStrategy, DefaultAuthStrategy, EncryptionStrategy, DefaultEncryptionStrategy } = require('./handlers/auth');
+const { CacheStrategy, DefaultCacheStrategy } = require('./cache');
+const { LocalizationStrategy, DefaultLocalizationStrategy } = require('./localization');
+const { HttpConfiguration } = require('./config');
+const { HttpContext } = require('./context');
+const { StaticHandler } = require('./handlers/static');
 
-var executionPathProperty = Symbol('executionPath');
-var configPathProperty = Symbol('configPath');
-var configProperty = Symbol('config');
-var currentProperty = Symbol('current');
-var servicesProperty = Symbol('services');
+const executionPathProperty = Symbol('executionPath');
+const configPathProperty = Symbol('configPath');
+const configProperty = Symbol('config');
+const currentProperty = Symbol('current');
+const servicesProperty = Symbol('services');
 
-var DEFAULT_HTML_ERROR = fs.readFileSync(path.resolve(__dirname, 'http-error.html.ejs'), 'utf8');
+const DEFAULT_HTML_ERROR = fs.readFileSync(path.resolve(__dirname, 'http-error.html.ejs'), 'utf8');
 
 /**
  * @classdesc ApplicationOptions class describes the startup options of a MOST Web Framework application.
  * @class
- * @constructor
  * @property {number} port - The HTTP binding port number.
  * The default value is either PORT environment variable or 3000.
  * @property {string} bind - The HTTP binding ip address or hostname.
@@ -61,720 +56,939 @@ var DEFAULT_HTML_ERROR = fs.readFileSync(path.resolve(__dirname, 'http-error.htm
  web.current.start();
  */
 // eslint-disable-next-line no-unused-vars
-function ApplicationOptions() {
-
+class ApplicationOptions {
+    constructor() {
+        //
+    }
 }
 
 /**
  * Abstract class that represents a data context
- * @constructor
+ * @class
  */
-function HttpDataContext() {
-    //
+class HttpDataContext {
+    constructor() {
+        //
+    }
+
+    /**
+     * @returns {*}
+     */
+    db() {
+        return null;
+    }
+
+    /**
+     * @param {string} name
+     * @returns {import('@themost/data').DataModel}
+     */
+    // eslint-disable-next-line no-unused-vars
+    model(name) {
+        return null;
+    }
+
+    /**
+     * @param {string} type
+     * @returns {*}
+     */
+    // eslint-disable-next-line no-unused-vars
+    dataTypes(type) {
+        return null;
+    }
 }
-/**
- * @returns {*}
- */
-HttpDataContext.prototype.db = function () {
-    return null;
-};
 
 /**
- * @param {string} name
- * @returns {import('@themost/data').DataModel}
- */
-// eslint-disable-next-line no-unused-vars
-HttpDataContext.prototype.model = function (name) {
-    return null;
-};
-
-/**
- * @param {string} type
- * @returns {*}
- */
-// eslint-disable-next-line no-unused-vars
-HttpDataContext.prototype.dataTypes = function (type) {
-    return null;
-};
-
-/**
- *
- * @param {HttpApplication} app
- * @constructor
+ * @class
+ * @augments HttpApplicationService
  */
 class HttpContextProvider extends HttpApplicationService {
+    /**
+     * @param {HttpApplication} app
+     */
     constructor(app) {
         super(app);
     }
+
+    /**
+     * @returns {HttpContext}
+     */
+    create(req, res) {
+        const context = new HttpContext(req,res);
+        //set context application
+        context.application = this.getApplication();
+        return context;
+    }
 }
-/**
- * @returns {HttpContext}
- */
-HttpContextProvider.prototype.create = function(req,res) {
-    var context = new HttpContext(req,res);
-    //set context application
-    context.application = this.getApplication();
-    return context;
-};
+
 /**
  * @class
- * @constructor
- * @param {string=} executionPath
  * @augments SequentialEventEmitter
  */
-function HttpApplication(executionPath) {
-
-    //Sets the current execution path
-    this[executionPathProperty] = _.isNil(executionPath) ? path.join(process.cwd()) : path.resolve(executionPath);
-    //Gets the current application configuration path
-    this[configPathProperty] = _.isNil(executionPath) ? path.join(process.cwd(), 'config') : path.resolve(executionPath, 'config');
-    //initialize services
-    this[servicesProperty] = { };
-    //set configuration
-    this[configProperty] = new HttpConfiguration(this[configPathProperty]);
+class HttpApplication extends SequentialEventEmitter {
     /**
-     * Gets or sets a collection of application handlers
-     * @type {Array}
+     * @param {string=} executionPath
      */
-    this.handlers = [];
-    var self = this;
-    //initialize handlers collection
-    var configurationHandlers = this.getConfiguration().handlers;
-    var defaultHandlers = require('./resources/app.json').handlers;
-    for (var i = 0; i < defaultHandlers.length; i++) {
-        (function(item) {
-            if (typeof configurationHandlers.filter(function(x) { return x.name === item.name; })[0] === 'undefined') {
-                configurationHandlers.push(item);
-            }
-        })(defaultHandlers[i]);
-    }
-    var reModule = /^@themost\/web\//i;
-    _.forEach(configurationHandlers, function (handlerConfiguration) {
-        try {
-            var handlerPath = handlerConfiguration.type;
-            if (reModule.test(handlerPath)) {
-                handlerPath = handlerPath.replace(reModule,'./');
-            }
-            else if (/^\//.test(handlerPath)) {
-                handlerPath = self.mapPath(handlerPath);
-            }
-            var handlerModule = require(handlerPath), handler = null;
-            if (handlerModule) {
-                //if module exports a constructor
-                if (typeof handlerModule === 'function') {
-                    self.handlers.push(new handlerModule());
+    constructor(executionPath) {
+        super();
+
+        //Sets the current execution path
+        this[executionPathProperty] = _.isNil(executionPath) ? path.join(process.cwd()) : path.resolve(executionPath);
+        //Gets the current application configuration path
+        this[configPathProperty] = _.isNil(executionPath) ? path.join(process.cwd(), 'config') : path.resolve(executionPath, 'config');
+        //initialize services
+        this[servicesProperty] = { };
+        //set configuration
+        this[configProperty] = new HttpConfiguration(this[configPathProperty]);
+        /**
+         * Gets or sets a collection of application handlers
+         * @type {Array}
+         */
+        this.handlers = [];
+        const self = this;
+        //initialize handlers collection
+        const configurationHandlers = this.getConfiguration().handlers;
+        const defaultHandlers = require('./resources/app.json').handlers;
+        for (let i = 0; i < defaultHandlers.length; i++) {
+            (function(item) {
+                if (typeof configurationHandlers.filter(function(x) { return x.name === item.name; })[0] === 'undefined') {
+                    configurationHandlers.push(item);
                 }
-                //else if module exports a method called createInstance()
-                else if (typeof handlerModule.createInstance === 'function') {
-                    //call createInstance
-                    handler = handlerModule.createInstance();
-                    if (handler) {
-                        self.handlers.push(handler);
+            })(defaultHandlers[i]);
+        }
+        const reModule = /^@themost\/web\//i;
+        _.forEach(configurationHandlers, function (handlerConfiguration) {
+            try {
+                let handlerPath = handlerConfiguration.type;
+                if (reModule.test(handlerPath)) {
+                    handlerPath = handlerPath.replace(reModule,'./');
+                }
+                else if (/^\//.test(handlerPath)) {
+                    handlerPath = self.mapPath(handlerPath);
+                }
+                const handlerModule = require(handlerPath);
+                if (handlerModule) {
+                    //if module exports a constructor
+                    if (typeof handlerModule === 'function') {
+                        self.handlers.push(new handlerModule());
+                    }
+                    //else if module exports a method called createInstance()
+                    else if (typeof handlerModule.createInstance === 'function') {
+                        //call createInstance
+                        const handler = handlerModule.createInstance();
+                        if (handler) {
+                            self.handlers.push(handler);
+                        }
+                    }
+                    else {
+                        TraceUtils.log('The specified handler (%s) cannot be instantiated. The module does not export a class constructor or createInstance() function.', handlerConfiguration.name);
                     }
                 }
-                else {
-                    TraceUtils.log('The specified handler (%s) cannot be instantiated. The module does not export a class constructor or createInstance() function.', handlerConfiguration.name);
-                }
             }
-        }
-        catch (err) {
-            throw new Error('The specified handler ' + handlerConfiguration.name + ' cannot be loaded.' + err.message);
-        }
-    });
-    //set default context provider
-    self.useService(HttpContextProvider);
-    //set authentication strategy
-    self.useStrategy(AuthStrategy, DefaultAuthStrategy);
-    //set cache strategy
-    self.useStrategy(CacheStrategy, DefaultCacheStrategy);
-    //set encryption strategy
-    self.useStrategy(EncryptionStrategy, DefaultEncryptionStrategy);
-    //set localization strategy
-    self.useStrategy(LocalizationStrategy, DefaultLocalizationStrategy);
-    //set authentication strategy
-    self.getConfiguration().useStrategy(DataConfigurationStrategy, DataConfigurationStrategy);
+            catch (err) {
+                throw new Error('The specified handler ' + handlerConfiguration.name + ' cannot be loaded.' + err.message);
+            }
+        });
+        //set default context provider
+        self.useService(HttpContextProvider);
+        //set authentication strategy
+        self.useStrategy(AuthStrategy, DefaultAuthStrategy);
+        //set cache strategy
+        self.useStrategy(CacheStrategy, DefaultCacheStrategy);
+        //set encryption strategy
+        self.useStrategy(EncryptionStrategy, DefaultEncryptionStrategy);
+        //set localization strategy
+        self.useStrategy(LocalizationStrategy, DefaultLocalizationStrategy);
+        //set authentication strategy
+        self.getConfiguration().useStrategy(DataConfigurationStrategy, DataConfigurationStrategy);
+        /**
+         * Gets or sets a boolean that indicates whether the application is in development mode
+         * @type {boolean}
+         */
+        this.development = (process.env.NODE_ENV === 'development');
+        /**
+         *
+         * @type {{html, text, json, unauthorized}|*}
+         */
+        this.errors = httpApplicationErrors(this);
+
+        Object.defineProperty(this, 'configuration', {
+            enumerable: false,
+            configurable: true,
+            get: function() {
+                return this[configProperty];
+            }
+        });
+
+    }
+
     /**
-     * Gets or sets a boolean that indicates whether the application is in development mode
-     * @type {boolean}
+     * @returns {HttpApplication}
      */
-    this.development = (process.env.NODE_ENV === 'development');
-    /**
-     *
-     * @type {{html, text, json, unauthorized}|*}
-     */
-    this.errors = httpApplicationErrors(this);
-
-    Object.defineProperty(this, 'configuration', {
-        enumerable: false,
-        configurable: true,
-        get: function() {
-            return this[configProperty];
+    static getCurrent() {
+        if (typeof HttpApplication[currentProperty] === 'object') {
+            return HttpApplication[currentProperty];
         }
-    });
-
-}
-LangUtils.inherits(HttpApplication, SequentialEventEmitter);
-
-/**
- * @returns {HttpApplication}
- */
-HttpApplication.getCurrent = function() {
-    if (typeof HttpApplication[currentProperty] === 'object') {
+        HttpApplication[currentProperty] = new HttpApplication();
         return HttpApplication[currentProperty];
     }
-    HttpApplication[currentProperty] = new HttpApplication();
-    return HttpApplication[currentProperty];
-};
-/**
- * @returns {HttpConfiguration}
- */
-HttpApplication.prototype.getConfiguration = function() {
-    return this[configProperty];
-};
 
-/**
- * @returns {EncryptionStrategy}
- */
-HttpApplication.prototype.getEncryptionStrategy = function() {
-    return this.getStrategy(EncryptionStrategy);
-};
-
-/**
- * @returns {AuthStrategy}
- */
-HttpApplication.prototype.getAuthStrategy = function() {
-    return this.getStrategy(AuthStrategy);
-};
-
-/**
- * @returns {LocalizationStrategy}
- */
-HttpApplication.prototype.getLocalizationStrategy = function() {
-    return this.getStrategy(LocalizationStrategy);
-};
-
-
-HttpApplication.prototype.getExecutionPath = function() {
-    return this[executionPathProperty];
-};
-
-/**
- * Resolves the given path
- * @param {string} arg
- */
-HttpApplication.prototype.mapExecutionPath = function(arg) {
-    Args.check(_.isString(arg),'Path must be a string');
-    return path.resolve(this.getExecutionPath(), arg);
-};
-
-/**
- * Sets static content root directory
- * @param {string} rootDir
- */
-HttpApplication.prototype.useStaticContent = function(rootDir) {
     /**
-     * @type {StaticHandler}
+     * @returns {HttpConfiguration}
      */
-    var staticHandler = _.find(this.handlers, function(x) {
-       return x.constructor === StaticHandler;
-    });
-    if (typeof staticHandler === 'undefined') {
-        throw new Error('An instance of StaticHandler class cannot be found in application handlers');
+    getConfiguration() {
+        return this[configProperty];
     }
-    staticHandler.rootDir = rootDir;
-    return this;
-};
 
-
-HttpApplication.prototype.getConfigurationPath = function() {
-    return this[configPathProperty];
-};
-
-/**
- * Initializes application configuration.
- * @return {HttpApplication}
- */
-HttpApplication.prototype.init = function () {
-
-    //initialize basic directives collection
-    var directives = require("./angular/directives");
-    directives.apply(this);
-    return this;
-};
-
-/**
- * Returns the path of a physical file based on a given URL.
- * @param {string} s
- */
-HttpApplication.prototype.mapPath = function (s) {
-    var uri = url.parse(s).pathname;
-    return path.join(this[executionPathProperty], uri);
-};
-
-/**
- * Converts an application URL into one that is usable on the requesting client. A valid application relative URL always start with "~/".
- * If the relativeUrl parameter contains an absolute URL, the URL is returned unchanged.
- * Note: An HTTP application base path may be set in settings/app/base configuration section. The default value is "/".
- * @param {string} appRelativeUrl - A string which represents an application relative URL like ~/login
- */
-HttpApplication.prototype.resolveUrl = function (appRelativeUrl) {
-    if (/^~\//.test(appRelativeUrl)) {
-        var base = this.getConfiguration().getSourceAt("settings/app/base") || "/";
-        base += /\/$/.test(base) ? '' : '/';
-        return appRelativeUrl.replace(/^~\//, base);
+    /**
+     * @returns {EncryptionStrategy}
+     */
+    getEncryptionStrategy() {
+        return this.getStrategy(EncryptionStrategy);
     }
-    return appRelativeUrl;
-};
 
-/**
- * Resolves ETag header for the given file. If the specified does not exist or is invalid returns null.
- * @param {string=} file - A string that represents the file we want to query
- * @param {function(Error,string=)} callback
- */
-HttpApplication.prototype.resolveETag = function(file, callback) {
-    fs.exists(file, function(exists) {
-        try {
-            if (exists) {
-                fs.stat(file, function(err, stats) {
-                    if (err) {
-                        callback(err);
-                    }
-                    else {
-                        if (!stats.isFile()) {
-                            callback(null);
+    /**
+     * @returns {AuthStrategy}
+     */
+    getAuthStrategy() {
+        return this.getStrategy(AuthStrategy);
+    }
+
+    /**
+     * @returns {LocalizationStrategy}
+     */
+    getLocalizationStrategy() {
+        return this.getStrategy(LocalizationStrategy);
+    }
+
+    getExecutionPath() {
+        return this[executionPathProperty];
+    }
+
+    /**
+     * Resolves the given path
+     * @param {string} arg
+     */
+    mapExecutionPath(arg) {
+        Args.check(_.isString(arg),'Path must be a string');
+        return path.resolve(this.getExecutionPath(), arg);
+    }
+
+    /**
+     * Sets static content root directory
+     * @param {string} rootDir
+     */
+    useStaticContent(rootDir) {
+        /**
+         * @type {StaticHandler}
+         */
+        const staticHandler = _.find(this.handlers, function(x) {
+           return x.constructor === StaticHandler;
+        });
+        if (typeof staticHandler === 'undefined') {
+            throw new Error('An instance of StaticHandler class cannot be found in application handlers');
+        }
+        staticHandler.rootDir = rootDir;
+        return this;
+    }
+
+    getConfigurationPath() {
+        return this[configPathProperty];
+    }
+
+    /**
+     * Initializes application configuration.
+     * @return {HttpApplication}
+     */
+    init() {
+
+        //initialize basic directives collection
+        const directives = require("./angular/directives");
+        directives.apply(this);
+        return this;
+    }
+
+    /**
+     * Returns the path of a physical file based on a given URL.
+     * @param {string} s
+     */
+    mapPath(s) {
+        const uri = url.parse(s).pathname;
+        return path.join(this[executionPathProperty], uri);
+    }
+
+    /**
+     * Converts an application URL into one that is usable on the requesting client. A valid application relative URL always start with "~/".
+     * If the relativeUrl parameter contains an absolute URL, the URL is returned unchanged.
+     * Note: An HTTP application base path may be set in settings/app/base configuration section. The default value is "/".
+     * @param {string} appRelativeUrl - A string which represents an application relative URL like ~/login
+     */
+    resolveUrl(appRelativeUrl) {
+        if (/^~\//.test(appRelativeUrl)) {
+            let base = this.getConfiguration().getSourceAt("settings/app/base") || "/";
+            base += /\/$/.test(base) ? '' : '/';
+            return appRelativeUrl.replace(/^~\//, base);
+        }
+        return appRelativeUrl;
+    }
+
+    /**
+     * Resolves ETag header for the given file. If the specified does not exist or is invalid returns null.
+     * @param {string=} file - A string that represents the file we want to query
+     * @param {function(Error,string=)} callback
+     */
+    resolveETag(file, callback) {
+        fs.exists(file, function(exists) {
+            try {
+                if (exists) {
+                    fs.stat(file, function(err, stats) {
+                        if (err) {
+                            callback(err);
                         }
                         else {
-                            //validate if-none-match
-                            var md5 = crypto.createHash('md5');
-                            md5.update(stats.mtime.toString());
-                            var result = md5.digest('base64');
-                            callback(null, result);
-
-                        }
-                    }
-                });
-            }
-            else {
-                callback(null);
-            }
-        }
-        catch (e) {
-            callback(null);
-        }
-    });
-};
-// noinspection JSUnusedGlobalSymbols
-/**
- * @param {HttpContext} context
- * @param {string} executionPath
- * @param {function(Error, Boolean)} callback
- */
-HttpApplication.prototype.unmodifiedRequest = function(context, executionPath, callback) {
-    try {
-        var requestETag = context.request.headers['if-none-match'];
-        if (typeof requestETag === 'undefined' || requestETag == null) {
-            callback(null, false);
-            return;
-        }
-        HttpApplication.prototype.resolveETag(executionPath, function(err, result) {
-            callback(null, (requestETag===result));
-        });
-    }
-    catch (err) {
-        TraceUtils.error(err);
-        callback(null, false);
-    }
-};
-
-/**
- * @param request {string|IncomingMessage}
- * @returns {*}
- * */
-HttpApplication.prototype.resolveMime = function (request) {
-    var extensionName;
-    if (typeof request=== 'string') {
-        //get file extension
-        extensionName = path.extname(request);
-    }
-    else if (typeof request=== 'object') {
-        //get file extension
-        extensionName = path.extname(request.url);
-    }
-    else {
-        return;
-    }
-    return _.find(this.getConfiguration().mimes, function(x) {
-        return (x.extension === extensionName);
-    });
-};
-
-
-
-/**
- *
- * @param {HttpContext} context
- * @param {Function} callback
- */
-HttpApplication.prototype.processRequest = function (context, callback) {
-    var self = this;
-    if (typeof context === 'undefined' || context == null) {
-        callback.call(self);
-    }
-    else {
-        //1. beginRequest
-        context.emit('beginRequest', context, function (err) {
-            if (err) {
-                callback.call(context, err);
-            }
-            else {
-                //2. validateRequest
-                context.emit('validateRequest', context, function (err) {
-                    if (err) {
-                        callback.call(context, err);
-                    }
-                    else {
-                        //3. authenticateRequest
-                        context.emit('authenticateRequest', context, function (err) {
-                            if (err) {
-                                callback.call(context, err);
+                            if (!stats.isFile()) {
+                                callback(null);
                             }
                             else {
-                                //4. authorizeRequest
-                                context.emit('authorizeRequest', context, function (err) {
-                                    if (err) {
-                                        callback.call(context, err);
-                                    }
-                                    else {
-                                        //5. mapRequest
-                                        context.emit('mapRequest', context, function (err) {
-                                            if (err) {
-                                                callback.call(context, err);
-                                            }
-                                            else {
-                                                //5b. postMapRequest
-                                                context.emit('postMapRequest', context, function(err) {
-                                                    if (err) {
-                                                        callback.call(context, err);
-                                                    }
-                                                    else {
-                                                        //process HEAD request
-                                                        if (context.request.method==='HEAD') {
-                                                            //7. endRequest
-                                                            context.emit('endRequest', context, function (err) {
-                                                                callback.call(context, err);
-                                                            });
+                                //validate if-none-match
+                                const md5 = crypto.createHash('md5');
+                                md5.update(stats.mtime.toString());
+                                const result = md5.digest('base64');
+                                callback(null, result);
+
+                            }
+                        }
+                    });
+                }
+                else {
+                    callback(null);
+                }
+            }
+            catch (e) {
+                callback(null);
+            }
+        });
+    }
+
+    // noinspection JSUnusedGlobalSymbols
+    /**
+     * @param {HttpContext} context
+     * @param {string} executionPath
+     * @param {function(Error, Boolean)} callback
+     */
+    unmodifiedRequest(context, executionPath, callback) {
+        try {
+            const requestETag = context.request.headers['if-none-match'];
+            if (typeof requestETag === 'undefined' || requestETag == null) {
+                callback(null, false);
+                return;
+            }
+            HttpApplication.prototype.resolveETag(executionPath, function(err, result) {
+                callback(null, (requestETag===result));
+            });
+        }
+        catch (err) {
+            TraceUtils.error(err);
+            callback(null, false);
+        }
+    }
+
+    /**
+     * @param request {string|IncomingMessage}
+     * @returns {*}
+     * */
+    resolveMime(request) {
+        let extensionName;
+        if (typeof request=== 'string') {
+            //get file extension
+            extensionName = path.extname(request);
+        }
+        else if (typeof request=== 'object') {
+            //get file extension
+            extensionName = path.extname(request.url);
+        }
+        else {
+            return;
+        }
+        return _.find(this.getConfiguration().mimes, function(x) {
+            return (x.extension === extensionName);
+        });
+    }
+
+    /**
+     *
+     * @param {HttpContext} context
+     * @param {Function} callback
+     */
+    processRequest(context, callback) {
+        const self = this;
+        if (typeof context === 'undefined' || context == null) {
+            callback.call(self);
+        }
+        else {
+            //1. beginRequest
+            context.emit('beginRequest', context, function (err) {
+                if (err) {
+                    callback.call(context, err);
+                }
+                else {
+                    //2. validateRequest
+                    context.emit('validateRequest', context, function (err) {
+                        if (err) {
+                            callback.call(context, err);
+                        }
+                        else {
+                            //3. authenticateRequest
+                            context.emit('authenticateRequest', context, function (err) {
+                                if (err) {
+                                    callback.call(context, err);
+                                }
+                                else {
+                                    //4. authorizeRequest
+                                    context.emit('authorizeRequest', context, function (err) {
+                                        if (err) {
+                                            callback.call(context, err);
+                                        }
+                                        else {
+                                            //5. mapRequest
+                                            context.emit('mapRequest', context, function (err) {
+                                                if (err) {
+                                                    callback.call(context, err);
+                                                }
+                                                else {
+                                                    //5b. postMapRequest
+                                                    context.emit('postMapRequest', context, function(err) {
+                                                        if (err) {
+                                                            callback.call(context, err);
                                                         }
                                                         else {
-                                                            //6. processRequest
-                                                            if (context.request.currentHandler != null)
-                                                                context.request.currentHandler.processRequest(context, function (err) {
-                                                                    if (err) {
-                                                                        callback.call(context, err);
-                                                                    }
-                                                                    else {
-                                                                        //7. endRequest
-                                                                        context.emit('endRequest', context, function (err) {
-                                                                            callback.call(context, err);
-                                                                        });
-                                                                    }
+                                                            //process HEAD request
+                                                            if (context.request.method==='HEAD') {
+                                                                //7. endRequest
+                                                                context.emit('endRequest', context, function (err) {
+                                                                    callback.call(context, err);
                                                                 });
-                                                            else {
-                                                                var er = new HttpNotFoundError();
-                                                                if (context.request && context.request.url) {
-                                                                    er.resource = context.request.url;
-                                                                }
-                                                                callback.call(context, er);
                                                             }
+                                                            else {
+                                                                //6. processRequest
+                                                                if (context.request.currentHandler != null)
+                                                                    context.request.currentHandler.processRequest(context, function (err) {
+                                                                        if (err) {
+                                                                            callback.call(context, err);
+                                                                        }
+                                                                        else {
+                                                                            //7. endRequest
+                                                                            context.emit('endRequest', context, function (err) {
+                                                                                callback.call(context, err);
+                                                                            });
+                                                                        }
+                                                                    });
+                                                                else {
+                                                                    const er = new HttpNotFoundError();
+                                                                    if (context.request && context.request.url) {
+                                                                        er.resource = context.request.url;
+                                                                    }
+                                                                    callback.call(context, er);
+                                                                }
+                                                            }
+
                                                         }
+                                                    });
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+    }
 
-                                                    }
-                                                });
-                                            }
-                                        });
+    /**
+     * Gets the default data context based on the current configuration
+     * @returns {*}
+     */
+    db() {
+        const config = this.getConfiguration();
+        if ((config.adapters === null) || (config.adapters.length === 0))
+            throw new Error('Data adapters configuration settings are missing or cannot be accessed.');
+        let adapter = null;
+        if (config.adapters.length === 1) {
+            //there is only one adapter so try to instantiate it
+            adapter = config.adapters[0];
+        }
+        else {
+            adapter = _.find(config.adapters,function (x) {
+                return x.default;
+            });
+        }
+        if (adapter === null)
+            throw new Error('There is no default data adapter or the configuration is incorrect.');
+        //try to instantiate adapter
+        if (!adapter.invariantName)
+            throw new Error('The default data adapter has no invariant name.');
+        const adapterType = config.adapterTypes[adapter.invariantName];
+        if (adapterType == null)
+            throw new Error('The default data adapter type cannot be found.');
+        if (typeof adapterType.createInstance === 'function') {
+            return adapterType.createInstance(adapter.options);
+        }
+        else if (adapterType.require) {
+            const m = require(adapterType.require);
+            if (typeof m.createInstance === 'function') {
+                return m.createInstance(adapter.options);
+            }
+            throw new Error('The default data adapter cannot be instantiated. The module provided does not export a function called createInstance().')
+        }
+    }
+
+    /**
+     * @returns {HttpContextProvider}
+     */
+    getContextProvider() {
+        return this.getService(HttpContextProvider);
+    }
+
+    /**
+     * Creates an instance of HttpContext class.
+     * @param {ClientRequest} request
+     * @param {ServerResponse} response
+     * @returns {HttpContext}
+     */
+    createContext(request, response) {
+        const context = this.getContextProvider().create(request, response);
+        //set context application
+        context.application = this;
+        //set handler events
+        for (let i = 0; i < HttpHandler.Events.length; i++) {
+            let eventName = HttpHandler.Events[i];
+            for (let j = 0; j < this.handlers.length; j++) {
+                let handler = this.handlers[j];
+                if (typeof handler[eventName] === 'function') {
+                    context.on(eventName, handler[eventName].bind(handler));
+                }
+            }
+        }
+        return context;
+    }
+
+    /**
+     * @param {*} options
+     * @param {*} data
+     * @param {Function} callback
+     */
+    executeExternalRequest(options, data, callback) {
+        //make request
+        const https = require('https'),
+            opts = (typeof options==='string') ? url.parse(options) : options,
+            httpModule = (opts.protocol === 'https:') ? https : http;
+        const req = httpModule.request(opts, function(res) {
+            res.setEncoding('utf8');
+            let data = '';
+            res.on('data', function (chunk) {
+                data += chunk;
+            });
+            res.on('end', function(){
+                const result = {
+                    statusCode: res.statusCode,
+                    headers: res.headers,
+                    body:data,
+                    encoding:'utf8'
+                };
+                /**
+                 * destroy sockets (manually close an unused socket) ?
+                 */
+                callback(null, result);
+            });
+        });
+        req.on('error', function(e) {
+            //return error
+            callback(e);
+        });
+        if(data)
+        {
+            if (typeof data ==="object" )
+                req.write(JSON.stringify(data));
+            else
+                req.write(data.toString());
+        }
+        req.end();
+    }
+
+    /**
+     * Executes an internal process
+     * @param {Function(HttpContext)} fn
+     */
+    execute(fn) {
+        const request = createRequestInternal.call(this);
+        fn.call(this, this.createContext(request, createResponseInternal.call(this,request)));
+    }
+
+    /**
+     * Executes an unattended internal process
+     * @param {Function} fn
+     */
+    unattended(fn) {
+        //create context
+        const request = createRequestInternal.call(this), context =  this.createContext(request, createResponseInternal.call(this,request));
+        //get unattended account
+        const account = this.getAuthStrategy().getUnattendedExecutionAccount();
+        //set unattended execution account
+        if (typeof account !== 'undefined' || account!==null) {
+            context.user = { name: account, authenticationType: 'Basic'};
+        }
+        //execute internal process
+        fn.call(this, context);
+    }
+
+    /**
+     * Load application extension
+     */
+    extend(extension) {
+        if (typeof extension === 'undefined')
+        {
+            //register all application extensions
+            const extensionFolder = this.mapPath('/extensions');
+            if (fs.existsSync(extensionFolder)) {
+                const arr = fs.readdirSync(extensionFolder);
+                for (let i = 0; i < arr.length; i++) {
+                    if (path.extname(arr[i])==='.js')
+                        require(path.join(extensionFolder, arr[i]));
+                }
+            }
+        }
+        else {
+            //register the specified extension
+            if (typeof extension === 'string') {
+                const extensionPath = this.mapPath('/extensions/' + extension + '.js');
+                if (fs.existsSync(extensionPath)) {
+                    //load extension
+                    require(extensionPath);
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
+     *
+     * @param {*|string} options
+     * @param {Function} callback
+     */
+    executeRequest(options, callback) {
+        const opts = { };
+        if (typeof options === 'string') {
+            _.assign(opts, { url:options });
+        }
+        else {
+            _.assign(opts, options);
+        }
+        const request = createRequestInternal.call(this,opts),
+            response = createResponseInternal.call(this,request);
+        if (!opts.url) {
+            callback(new Error('Internal request url cannot be empty at this context.'));
+            return;
+        }
+        if (opts.url.indexOf('/') !== 0)
+        {
+            const uri = url.parse(opts.url);
+            opts.host = uri.host;
+            opts.hostname = uri.hostname;
+            opts.path = uri.path;
+            opts.port = uri.port;
+            //execute external request
+            this.executeExternalRequest(opts,null, callback);
+        }
+        else {
+            //todo::set cookie header (for internal requests)
+            /*
+            IMPORTANT: set response Content-Length to -1 in order to force the default HTTP response format.
+            if the content length is unknown (server response does not have this header)
+            in earlier version of node.js <0.11.9 the response contains by default a hexadecimal number that
+            represents the content length. This number appears exactly after response headers and before response body.
+            If the content length is defined the operation omits this hexadecimal value
+            e.g. the wrong or custom formatted response
+            HTTP 1.1 Status OK
+            Content-Type: text/html
+            ...
+            Connection: keep-alive
+
+            6b8
+
+            <html><body>
+            ...
+            </body></html>
+            e.g. the standard format
+             HTTP 1.1 Status OK
+             Content-Type: text/html
+             ...
+             Connection: keep-alive
+
+             <html><body>
+             ...
+             </body></html>
+            */
+            response.setHeader('Content-Length',-1);
+            handleRequestInternal.call(this, request, response, function(err) {
+                if (err) {
+                    callback(err);
+                }
+                else {
+                    try {
+                        //get statusCode
+                        const statusCode = response.statusCode;
+                        //get headers
+                        const headers = {};
+                        if (response._header) {
+                            const arr = response._header.split('\r\n');
+                            for (let i = 0; i < arr.length; i++) {
+                                let header = arr[i];
+                                if (header) {
+                                    let k = header.indexOf(':');
+                                    if (k>0) {
+                                        headers[header.substr(0,k)] = header.substr(k+1);
                                     }
-                                });
-                            }
-                        });
-                    }
-                });
-            }
-        });
-    }
-};
-
-/**
- * Gets the default data context based on the current configuration
- * @returns {*}
- */
-HttpApplication.prototype.db = function () {
-    var config = this.getConfiguration();
-    if ((config.adapters === null) || (config.adapters.length === 0))
-        throw new Error('Data adapters configuration settings are missing or cannot be accessed.');
-    var adapter = null;
-    if (config.adapters.length === 1) {
-        //there is only one adapter so try to instantiate it
-        adapter = config.adapters[0];
-    }
-    else {
-        adapter = _.find(config.adapters,function (x) {
-            return x.default;
-        });
-    }
-    if (adapter === null)
-        throw new Error('There is no default data adapter or the configuration is incorrect.');
-    //try to instantiate adapter
-    if (!adapter.invariantName)
-        throw new Error('The default data adapter has no invariant name.');
-    var adapterType = config.adapterTypes[adapter.invariantName];
-    if (adapterType == null)
-        throw new Error('The default data adapter type cannot be found.');
-    if (typeof adapterType.createInstance === 'function') {
-        return adapterType.createInstance(adapter.options);
-    }
-    else if (adapterType.require) {
-        var m = require(adapterType.require);
-        if (typeof m.createInstance === 'function') {
-            return m.createInstance(adapter.options);
-        }
-        throw new Error('The default data adapter cannot be instantiated. The module provided does not export a function called createInstance().')
-    }
-};
-
-/**
- * @returns {HttpContextProvider}
- */
-HttpApplication.prototype.getContextProvider = function() {
-    return this.getService(HttpContextProvider);
-};
-
-
-/**
- * Creates an instance of HttpContext class.
- * @param {ClientRequest} request
- * @param {ServerResponse} response
- * @returns {HttpContext}
- */
-HttpApplication.prototype.createContext = function (request, response) {
-    var context = this.getContextProvider().create(request, response);
-    //set context application
-    context.application = this;
-    //set handler events
-    for (var i = 0; i < HttpHandler.Events.length; i++) {
-        var eventName = HttpHandler.Events[i];
-        for (var j = 0; j < this.handlers.length; j++) {
-            var handler = this.handlers[j];
-            if (typeof handler[eventName] === 'function') {
-                context.on(eventName, handler[eventName].bind(handler));
-            }
-        }
-    }
-    return context;
-};
-/**
- * @param {*} options
- * @param {*} data
- * @param {Function} callback
- */
-HttpApplication.prototype.executeExternalRequest = function(options,data, callback) {
-    //make request
-    var https = require('https'),
-        opts = (typeof options==='string') ? url.parse(options) : options,
-        httpModule = (opts.protocol === 'https:') ? https : http;
-    var req = httpModule.request(opts, function(res) {
-        res.setEncoding('utf8');
-        var data = '';
-        res.on('data', function (chunk) {
-            data += chunk;
-        });
-        res.on('end', function(){
-            var result = {
-                statusCode: res.statusCode,
-                headers: res.headers,
-                body:data,
-                encoding:'utf8'
-            };
-            /**
-             * destroy sockets (manually close an unused socket) ?
-             */
-            callback(null, result);
-        });
-    });
-    req.on('error', function(e) {
-        //return error
-        callback(e);
-    });
-    if(data)
-    {
-        if (typeof data ==="object" )
-            req.write(JSON.stringify(data));
-        else
-            req.write(data.toString());
-    }
-    req.end();
-};
-
-/**
- * Executes an internal process
- * @param {Function(HttpContext)} fn
- */
-HttpApplication.prototype.execute = function (fn) {
-    var request = createRequestInternal.call(this);
-    fn.call(this, this.createContext(request, createResponseInternal.call(this,request)));
-};
-
-/**
- * Executes an unattended internal process
- * @param {Function} fn
- */
-HttpApplication.prototype.unattended = function (fn) {
-    //create context
-    var request = createRequestInternal.call(this), context =  this.createContext(request, createResponseInternal.call(this,request));
-    //get unattended account
-    var account = this.getAuthStrategy().getUnattendedExecutionAccount();
-    //set unattended execution account
-    if (typeof account !== 'undefined' || account!==null) {
-        context.user = { name: account, authenticationType: 'Basic'};
-    }
-    //execute internal process
-    fn.call(this, context);
-};
-
-/**
- * Load application extension
- */
-HttpApplication.prototype.extend = function (extension) {
-    if (typeof extension === 'undefined')
-    {
-        //register all application extensions
-        var extensionFolder = this.mapPath('/extensions');
-        if (fs.existsSync(extensionFolder)) {
-            var arr = fs.readdirSync(extensionFolder);
-            for (var i = 0; i < arr.length; i++) {
-                if (path.extname(arr[i])==='.js')
-                    require(path.join(extensionFolder, arr[i]));
-            }
-        }
-    }
-    else {
-        //register the specified extension
-        if (typeof extension === 'string') {
-            var extensionPath = this.mapPath('/extensions/' + extension + '.js');
-            if (fs.existsSync(extensionPath)) {
-                //load extension
-                require(extensionPath);
-            }
-        }
-    }
-    return this;
-};
-
-/**
- *
- * @param {*|string} options
- * @param {Function} callback
- */
-HttpApplication.prototype.executeRequest = function (options, callback) {
-    var opts = { };
-    if (typeof options === 'string') {
-        _.assign(opts, { url:options });
-    }
-    else {
-        _.assign(opts, options);
-    }
-    var request = createRequestInternal.call(this,opts),
-        response = createResponseInternal.call(this,request);
-    if (!opts.url) {
-        callback(new Error('Internal request url cannot be empty at this context.'));
-        return;
-    }
-    if (opts.url.indexOf('/') !== 0)
-    {
-        var uri = url.parse(opts.url);
-        opts.host = uri.host;
-        opts.hostname = uri.hostname;
-        opts.path = uri.path;
-        opts.port = uri.port;
-        //execute external request
-        this.executeExternalRequest(opts,null, callback);
-    }
-    else {
-        //todo::set cookie header (for internal requests)
-        /*
-        IMPORTANT: set response Content-Length to -1 in order to force the default HTTP response format.
-        if the content length is unknown (server response does not have this header)
-        in earlier version of node.js <0.11.9 the response contains by default a hexadecimal number that
-        represents the content length. This number appears exactly after response headers and before response body.
-        If the content length is defined the operation omits this hexadecimal value
-        e.g. the wrong or custom formatted response
-        HTTP 1.1 Status OK
-        Content-Type: text/html
-        ...
-        Connection: keep-alive
-
-        6b8
-
-        <html><body>
-        ...
-        </body></html>
-        e.g. the standard format
-         HTTP 1.1 Status OK
-         Content-Type: text/html
-         ...
-         Connection: keep-alive
-
-
-         <html><body>
-         ...
-         </body></html>
-        */
-        response.setHeader('Content-Length',-1);
-        handleRequestInternal.call(this, request, response, function(err) {
-            if (err) {
-                callback(err);
-            }
-            else {
-                try {
-                    //get statusCode
-                    var statusCode = response.statusCode;
-                    //get headers
-                    var headers = {};
-                    if (response._header) {
-                        var arr = response._header.split('\r\n');
-                        for (var i = 0; i < arr.length; i++) {
-                            var header = arr[i];
-                            if (header) {
-                                var k = header.indexOf(':');
-                                if (k>0) {
-                                    headers[header.substr(0,k)] = header.substr(k+1);
                                 }
                             }
                         }
-                    }
-                    //get body
-                    var body = null;
-                    var encoding = null;
-                    if (_.isArray(response.output)) {
-                        if (response.output.length>0) {
-                            body = response.output[0].substr(response._header.length);
-                            encoding = response.outputEncodings[0];
+                        //get body
+                        let body = null;
+                        let encoding = null;
+                        if (_.isArray(response.output)) {
+                            if (response.output.length>0) {
+                                body = response.output[0].substr(response._header.length);
+                                encoding = response.outputEncodings[0];
+                            }
                         }
+                        //build result (something like ServerResponse)
+                        const result = {
+                            statusCode: statusCode,
+                            headers: headers,
+                            body:body,
+                            encoding:encoding
+                        };
+                        callback(null, result);
                     }
-                    //build result (something like ServerResponse)
-                    var result = {
-                        statusCode: statusCode,
-                        headers: headers,
-                        body:body,
-                        encoding:encoding
-                    };
-                    callback(null, result);
+                    catch (e) {
+                        callback(e);
+                    }
                 }
-                catch (e) {
-                    callback(e);
+            });
+        }
+    }
+
+    /**
+     * @param {ApplicationOptions|*=} options
+     * @param {Function=} callback
+     */
+    start(options, callback) {
+        callback = callback || function() { };
+        options = options || { };
+        if (options.cluster) {
+            let clusters = 1;
+            //check if options.cluster="auto"
+            if (/^auto$/i.test(options.cluster)) {
+                clusters = require('os').cpus().length;
+            }
+            else {
+                //get cluster number
+                clusters = LangUtils.parseInt(options.cluster);
+            }
+            if (clusters>1) {
+                const cluster = require('cluster');
+                if (cluster.isMaster) {
+                    //get debug argument (if any)
+                    const debug = process.execArgv.filter(function(x) { return /^--debug(-brk)?=\d+$/.test(x); })[0];
+                    let debugPort;
+                    if (debug) {
+                        //get debug port
+                        debugPort = parseInt(/^--debug(-brk)?=(\d+)$/.exec(debug)[2]);
+                        cluster.setupMaster({
+                            execArgv: process.execArgv.filter(function(x) { return !/^--debug(-brk)?=\d+$/.test(x); })
+                        });
+                    }
+                    for (let i = 0; i < clusters; i++) {
+                        if (debug) {
+                            if (/^--debug-brk=/.test(debug))
+                                cluster.settings.execArgv.push('--debug-brk=' + (debugPort + i));
+                            else
+                                cluster.settings.execArgv.push('--debug=' + (debugPort + i));
+                        }
+                        cluster.fork();
+                        if (debug) cluster.settings.execArgv.pop();
+                    }
+                } else {
+                    startInternal.bind(this)(options, callback);
                 }
             }
-        });
+            else {
+                startInternal.bind(this)(options, callback);
+            }
+        }
+        else {
+            startInternal.bind(this)(options, callback);
+        }
     }
-};
+
+    /**
+     * Registers HttpApplication as express framework middleware
+     */
+    runtime() {
+        const self = this;
+
+        function nextError(context, err) {
+            //handle context error event
+            if (context.listeners('error').length > 0) {
+                return context.emit('error', { error:err }, function() {
+                    context.finalize(function() {
+                        if (context.response) {
+                            context.response.end();
+                        }
+                    });
+                });
+            }
+            if (self.listeners('error').length === 0) {
+                onError.bind(self)(context, err, function () {
+                    if (context == null) {
+                        return;
+                    }
+                    context.finalize(function() {
+                        if (context.response) {
+                            context.response.end();
+                        }
+                    });
+                });
+            }
+            else {
+                //raise application error event
+                self.emit('error', { context:context, error:err }, function() {
+                    if (context == null) {
+                        return;
+                    }
+                    context.finalize(function() {
+                        if (context.response) {
+                            context.response.end();
+                        }
+                    });
+                });
+            }
+        }
+
+        return function runtimeParser(req, res, next) {
+            //create context
+            const context = self.createContext(req,res);
+            context.request.on('close', function() {
+                //finalize data context
+                if (context) {
+                    context.finalize(function() {
+                        //
+                    });
+                }
+            });
+            //process request
+            self.processRequest(context, function(err) {
+                if (err) {
+                    if (typeof next === 'function') {
+                        return context.finalize(function() {
+                            return next(err);
+                        });
+                    }
+                    return nextError(context, err);
+                }
+                return context.finalize(function() {
+                    if (context.response.writableEnded === false) {
+                        context.response.end();
+                    }
+                });
+            });
+        };
+    }
+
+    /**
+     * Registers an application controller
+     * @param {string} name
+     * @param {Function|HttpControllerConfiguration} controllerCtor
+     * @returns HttpApplication
+     */
+    useController(name, controllerCtor) {
+        Args.notString(name,"Controller Name");
+        Args.notFunction(controllerCtor,"Controller constructor");
+        //get application controllers or default
+        const controllers = this.getConfiguration().getSourceAt('controllers') || { };
+        //set application controller
+        controllers[name] = controllerCtor;
+        if (typeof controllerCtor.configure === 'function') {
+            controllerCtor.configure(this);
+        }
+        //apply changes
+        this.getConfiguration().setSourceAt('controllers', controllers);
+        return this;
+    }
+
+    /**
+     * Registers an application strategy e.g. an singleton service which to be used in application context
+     * @param {Function} serviceCtor
+     * @param {Function} strategyCtor
+     * @returns HttpApplication
+     */
+    useStrategy(serviceCtor, strategyCtor) {
+        Args.notFunction(strategyCtor,"Service constructor");
+        Args.notFunction(strategyCtor,"Strategy constructor");
+        this[servicesProperty][serviceCtor.name] = new strategyCtor(this);
+        return this;
+    }
+
+    /**
+     * Register a service type in application services
+     * @param {Function} serviceCtor
+     * @returns HttpApplication
+     */
+    useService(serviceCtor) {
+        Args.notFunction(serviceCtor,"Service constructor");
+        this[servicesProperty][serviceCtor.name] = new serviceCtor(this);
+        return this;
+    }
+
+    /**
+     * @param {Function} serviceCtor
+     * @returns {boolean}
+     */
+    hasStrategy(serviceCtor) {
+        Args.notFunction(serviceCtor,"Service constructor");
+        return this[servicesProperty].hasOwnProperty(serviceCtor.name);
+    }
+
+    /**
+     * @param {Function} serviceCtor
+     * @returns {boolean}
+     */
+    hasService(serviceCtor) {
+        Args.notFunction(serviceCtor,"Service constructor");
+        return this[servicesProperty].hasOwnProperty(serviceCtor.name);
+    }
+
+    /**
+     * Gets an application strategy based on the given base service type
+     * @param {Function} serviceCtor
+     * @return {*}
+     */
+    getStrategy(serviceCtor) {
+        Args.notFunction(serviceCtor,"Service constructor");
+        return this[servicesProperty][serviceCtor.name];
+    }
+
+    /**
+     * Gets an application service based on the given base service type
+     * @param {Function} serviceCtor
+     * @return {*}
+     */
+    getService(serviceCtor) {
+        Args.notFunction(serviceCtor,"Service constructor");
+        return this[servicesProperty][serviceCtor.name];
+    }
+}
 
 /**
  * @private
@@ -785,7 +999,7 @@ HttpApplication.prototype.executeRequest = function (options, callback) {
  */
 function handleRequestInternal(request, response, callback)
 {
-    var self = this, context = self.createContext(request, response);
+    const self = this, context = self.createContext(request, response);
     //add query string
     if (request.url.indexOf('?') > 0)
         _.assign(context.params, querystring.parse(request.url.substring(request.url.indexOf('?') + 1)));
@@ -825,8 +1039,8 @@ function handleRequestInternal(request, response, callback)
  * @param {*} options
  */
 function createRequestInternal(options) {
-    var opt = options ? options : {};
-    var request = new http.IncomingMessage();
+    const opt = options ? options : {};
+    const request = new http.IncomingMessage();
     request.method = (opt.method) ? opt.method : 'GET';
     request.url = (opt.url) ? opt.url : '/';
     request.httpVersion = '1.1';
@@ -873,14 +1087,14 @@ function onHtmlError(context, err, callback) {
             return callback(err);
         }
         // get request and response
-        var request = context.request;
-        var response = context.response;
+        const request = context.request;
+        const response = context.response;
         // validate request
         if ((request == null) || (response == null)) {
             return callback(err);
         }
         //HTML custom errors
-        var str;
+        let str;
         if (err instanceof HttpError) {
             str = ejs.render(DEFAULT_HTML_ERROR, {
                 model:err,
@@ -891,7 +1105,7 @@ function onHtmlError(context, err, callback) {
         }
         else {
             // convert error to http error
-            var finalErr = new HttpError(500, null, err.message);
+            const finalErr = new HttpError(500, null, err.message);
             finalErr.stack = err.stack;
             str = ejs.render(DEFAULT_HTML_ERROR, {
                 model: finalErr,
@@ -938,7 +1152,7 @@ function onError(context, err, callback) {
         //log error
         TraceUtils.error(err);
         //get response object
-        var response = context.response;
+        const response = context.response;
         // if response is null exit
         if (response == null) {
             return callback();
@@ -952,7 +1166,7 @@ function onError(context, err, callback) {
              * try to find an error handler based on current request
              * @type Function
              */
-            var errorHandler = this.errors[context.format];
+            const errorHandler = this.errors[context.format];
             if (typeof errorHandler === 'function') {
                 return errorHandler(context, err, function(err) {
                     if (err) {
@@ -999,17 +1213,16 @@ function onError(context, err, callback) {
     }
 }
 
-
 /**
  * @private
  * @type {string}
  */
-var HTTP_SERVER_DEFAULT_BIND = '127.0.0.1';
+const HTTP_SERVER_DEFAULT_BIND = '127.0.0.1';
 /**
  * @private
  * @type {number}
  */
-var HTTP_SERVER_DEFAULT_PORT = 3000;
+const HTTP_SERVER_DEFAULT_PORT = 3000;
 
 /**
  * @this HttpApplication
@@ -1018,7 +1231,7 @@ var HTTP_SERVER_DEFAULT_PORT = 3000;
  * @param {ApplicationOptions|*} options
  */
 function startInternal(options, callback) {
-    var self = this;
+    const self = this;
     callback = callback || function() { };
     try {
         //validate options
@@ -1031,15 +1244,15 @@ function startInternal(options, callback) {
          * @property {string} IP
          * @property {string} NODE_ENV
          */
-        var opts = {
+        const opts = {
             bind:(process.env.IP || HTTP_SERVER_DEFAULT_BIND),
             port:(process.env.PORT ? process.env.PORT: HTTP_SERVER_DEFAULT_PORT)
         };
         //extend options
         _.assign(opts, options);
 
-        var server_ = http.createServer(function (request, response) {
-            var context = self.createContext(request, response);
+        const server_ = http.createServer(function (request, response) {
+            const context = self.createContext(request, response);
             //begin request processing
             self.processRequest(context, function (err) {
                 if (err) {
@@ -1111,220 +1324,12 @@ function startInternal(options, callback) {
 }
 
 /**
- * @param {ApplicationOptions|*=} options
- * @param {Function=} callback
- */
-HttpApplication.prototype.start = function (options, callback) {
-    callback = callback || function() { };
-    options = options || { };
-    if (options.cluster) {
-        var clusters = 1;
-        //check if options.cluster="auto"
-        if (/^auto$/i.test(options.cluster)) {
-            clusters = require('os').cpus().length;
-        }
-        else {
-            //get cluster number
-            clusters = LangUtils.parseInt(options.cluster);
-        }
-        if (clusters>1) {
-            var cluster = require('cluster');
-            if (cluster.isMaster) {
-                //get debug argument (if any)
-                var debug = process.execArgv.filter(function(x) { return /^--debug(-brk)?=\d+$/.test(x); })[0], debugPort;
-                if (debug) {
-                    //get debug port
-                    debugPort = parseInt(/^--debug(-brk)?=(\d+)$/.exec(debug)[2]);
-                    cluster.setupMaster({
-                        execArgv: process.execArgv.filter(function(x) { return !/^--debug(-brk)?=\d+$/.test(x); })
-                    });
-                }
-                for (var i = 0; i < clusters; i++) {
-                    if (debug) {
-                        if (/^--debug-brk=/.test(debug))
-                            cluster.settings.execArgv.push('--debug-brk=' + (debugPort + i));
-                        else
-                            cluster.settings.execArgv.push('--debug=' + (debugPort + i));
-                    }
-                    cluster.fork();
-                    if (debug) cluster.settings.execArgv.pop();
-                }
-            } else {
-                startInternal.bind(this)(options, callback);
-            }
-        }
-        else {
-            startInternal.bind(this)(options, callback);
-        }
-    }
-    else {
-        startInternal.bind(this)(options, callback);
-    }
-};
-
-/**
- * Registers HttpApplication as express framework middleware
- */
-HttpApplication.prototype.runtime = function() {
-    var self = this;
-
-    function nextError(context, err) {
-        //handle context error event
-        if (context.listeners('error').length > 0) {
-            return context.emit('error', { error:err }, function() {
-                context.finalize(function() {
-                    if (context.response) {
-                        context.response.end();
-                    }
-                });
-            });
-        }
-        if (self.listeners('error').length === 0) {
-            onError.bind(self)(context, err, function () {
-                if (context == null) {
-                    return;
-                }
-                context.finalize(function() {
-                    if (context.response) {
-                        context.response.end();
-                    }
-                });
-            });
-        }
-        else {
-            //raise application error event
-            self.emit('error', { context:context, error:err }, function() {
-                if (context == null) {
-                    return;
-                }
-                context.finalize(function() {
-                    if (context.response) {
-                        context.response.end();
-                    }
-                });
-            });
-        }
-    }
-
-    return function runtimeParser(req, res, next) {
-        //create context
-        var context = self.createContext(req,res);
-        context.request.on('close', function() {
-            //finalize data context
-            if (context) {
-                context.finalize(function() {
-                    //
-                });
-            }
-        });
-        //process request
-        self.processRequest(context, function(err) {
-            if (err) {
-                if (typeof next === 'function') {
-                    return context.finalize(function() {
-                        return next(err);
-                    });
-                }
-                return nextError(context, err);
-            }
-            return context.finalize(function() {
-                if (context.response.writableEnded === false) {
-                    context.response.end();
-                }
-            });
-        });
-    };
-};
-
-/**
- * Registers an application controller
- * @param {string} name
- * @param {Function|HttpControllerConfiguration} controllerCtor
- * @returns HttpApplication
- */
-HttpApplication.prototype.useController = function(name, controllerCtor) {
-    Args.notString(name,"Controller Name");
-    Args.notFunction(controllerCtor,"Controller constructor");
-    //get application controllers or default
-    var controllers = this.getConfiguration().getSourceAt('controllers') || { };
-    //set application controller
-    controllers[name] = controllerCtor;
-    if (typeof controllerCtor.configure === 'function') {
-        controllerCtor.configure(this);
-    }
-    //apply changes
-    this.getConfiguration().setSourceAt('controllers', controllers);
-    return this;
-};
-
-/**
- * Registers an application strategy e.g. an singleton service which to be used in application context
- * @param {Function} serviceCtor
- * @param {Function} strategyCtor
- * @returns HttpApplication
- */
-HttpApplication.prototype.useStrategy = function(serviceCtor, strategyCtor) {
-    Args.notFunction(strategyCtor,"Service constructor");
-    Args.notFunction(strategyCtor,"Strategy constructor");
-    this[servicesProperty][serviceCtor.name] = new strategyCtor(this);
-    return this;
-};
-/**
- * Register a service type in application services
- * @param {Function} serviceCtor
- * @returns HttpApplication
- */
-HttpApplication.prototype.useService = function(serviceCtor) {
-    Args.notFunction(serviceCtor,"Service constructor");
-    this[servicesProperty][serviceCtor.name] = new serviceCtor(this);
-    return this;
-};
-
-/**
- * @param {Function} serviceCtor
- * @returns {boolean}
- */
-HttpApplication.prototype.hasStrategy = function(serviceCtor) {
-    Args.notFunction(serviceCtor,"Service constructor");
-    return this[servicesProperty].hasOwnProperty(serviceCtor.name);
-};
-
-/**
- * @param {Function} serviceCtor
- * @returns {boolean}
- */
-HttpApplication.prototype.hasService = function(serviceCtor) {
-    Args.notFunction(serviceCtor,"Service constructor");
-    return this[servicesProperty].hasOwnProperty(serviceCtor.name);
-};
-
-/**
- * Gets an application strategy based on the given base service type
- * @param {Function} serviceCtor
- * @return {*}
- */
-HttpApplication.prototype.getStrategy = function(serviceCtor) {
-    Args.notFunction(serviceCtor,"Service constructor");
-    return this[servicesProperty][serviceCtor.name];
-};
-
-/**
- * Gets an application service based on the given base service type
- * @param {Function} serviceCtor
- * @return {*}
- */
-HttpApplication.prototype.getService = function(serviceCtor) {
-    Args.notFunction(serviceCtor,"Service constructor");
-    return this[servicesProperty][serviceCtor.name];
-};
-
-/**
  * @param {HttpApplication} application
  * @returns {{html: Function, text: Function, json: Function, unauthorized: Function}}
  * @private
  */
 function httpApplicationErrors(application) {
-    var self = application;
+    const self = application;
     return {
         html: function(context, error, callback) {
             callback = callback || function () { };
@@ -1339,7 +1344,7 @@ function httpApplicationErrors(application) {
             /**
              * @type {ServerResponse}
              */
-            var response = context.response;
+            const response = context.response;
             if (error) {
                 //send plain text
                 response.writeHead(error.statusCode || 500, {"Content-Type": "text/plain"});
@@ -1368,7 +1373,7 @@ function httpApplicationErrors(application) {
             if (_.isNil(error)) { return callback(); }
             context.request.headers = context.request.headers || { };
             if (/application\/json/g.test(context.request.headers.accept) || (context.format === 'json')) {
-                var result;
+                let result;
                 if (error instanceof HttpError) {
                     result = new mvc.HttpJsonResult(error);
                     result.responseStatus = error.statusCode;
@@ -1404,9 +1409,9 @@ function httpApplicationErrors(application) {
                 if (self.config.settings) {
                     if (self.config.settings.auth) {
                         //get login page from configuration
-                        var page = self.config.settings.auth.loginPage || '/login.html';
+                        const page = self.config.settings.auth.loginPage || '/login.html';
                         //prepare redirect result
-                        var result = new mvc.HttpRedirectResult(page.concat('?returnUrl=', encodeURIComponent(context.request.url)));
+                        const result = new mvc.HttpRedirectResult(page.concat('?returnUrl=', encodeURIComponent(context.request.url)));
                         //execute redirect result
                         result.execute(context, function(err) {
                             callback.call(self, err);
@@ -1421,8 +1426,7 @@ function httpApplicationErrors(application) {
     }
 }
 
-if (typeof exports !== 'undefined')
-{
-    module.exports.HttpApplication = HttpApplication;
-    module.exports.HttpContextProvider = HttpContextProvider;
-}
+module.exports = {
+    HttpApplication,
+    HttpContextProvider
+};
