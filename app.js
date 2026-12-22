@@ -81,7 +81,7 @@ HttpDataContext.prototype.db = function () {
 
 /**
  * @param {string} name
- * @returns {DataModel}
+ * @returns {import('@themost/data').DataModel}
  */
 // eslint-disable-next-line no-unused-vars
 HttpDataContext.prototype.model = function (name) {
@@ -102,10 +102,11 @@ HttpDataContext.prototype.dataTypes = function (type) {
  * @param {HttpApplication} app
  * @constructor
  */
-function HttpContextProvider(app) {
-    HttpContextProvider.super_.bind(this)(app);
+class HttpContextProvider extends HttpApplicationService {
+    constructor(app) {
+        super(app);
+    }
 }
-LangUtils.inherits(HttpContextProvider,HttpApplicationService);
 /**
  * @returns {HttpContext}
  */
@@ -202,6 +203,14 @@ function HttpApplication(executionPath) {
      * @type {{html, text, json, unauthorized}|*}
      */
     this.errors = httpApplicationErrors(this);
+
+    Object.defineProperty(this, 'configuration', {
+        enumerable: false,
+        configurable: true,
+        get: function() {
+            return this[configProperty];
+        }
+    });
 
 }
 LangUtils.inherits(HttpApplication, SequentialEventEmitter);

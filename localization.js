@@ -1,164 +1,191 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
-var AbstractMethodError = require("@themost/common").AbstractMethodError;
-var AbstractClassError = require("@themost/common").AbstractClassError;
-var LangUtils = require('@themost/common').LangUtils;
-var Args = require('@themost/common').Args;
-var TraceUtils = require('@themost/common').TraceUtils;
-var path = require('path');
-var HttpApplicationService = require('./types').HttpApplicationService;
-var _ = require('lodash');
-var  Symbol = require('symbol');
-var sprintf = require('sprintf').sprintf;
-var i18n = require('i18n');
-var optionsProperty = Symbol('options');
+const { AbstractMethodError, AbstractClassError, Args, TraceUtils } = require('@themost/common');
+const path = require('path');
+const { HttpApplicationService } = require('./types');
+const _ = require('lodash');
+const Symbol = require('symbol');
+const { sprintf } = require('sprintf');
+const i18n = require('i18n');
+
+const culturesProperty = Symbol('cultures');
+const defaultCultureProperty = Symbol('defaultCulture');
+const librariesProperty = Symbol('libraries');
+const defaultLibProperty = 'global';
+
 /**
  * @abstract
  * @class
- * @constructor
- * @param {HttpApplication} app
  * @augments HttpApplicationService
  */
-function LocalizationStrategy(app) {
-    LocalizationStrategy.super_.bind(this)(app);
-    if (this.constructor === LocalizationStrategy.prototype.constructor) {
-        throw new AbstractClassError();
-    }
-}
-LangUtils.inherits(LocalizationStrategy, HttpApplicationService);
-
-/**
- * Gets a collection of available cultures
- * @abstract
- * @public
- * @returns {Array.<string>}
- */
-LocalizationStrategy.prototype.getCultures = function() {
-    throw new AbstractMethodError();
-};
-
-/**
- * Gets the default culture of an HTTP application
- * @abstract
- * @public
- * @returns {string}
- */
-LocalizationStrategy.prototype.getDefaultCulture = function() {
-    throw new AbstractMethodError();
-};
-
-/**
- * Returns true if the given culture exists in available cultures
- * @param {string} culture
- * @returns {boolean}
- */
-LocalizationStrategy.prototype.hasCulture = function(culture) {
-    Args.notString(culture,'Culture');
-    return typeof _.find(this.getCultures(), function(x) {
-        return x===culture;
-    }) === 'string';
-};
-
-/**
- * Returns the localized string of the given string
- * @param {string} locale - The target locale
- * @param {...string} str - The string or key which is going to be localized
- * @abstract
- * @returns {*}
- */
-// eslint-disable-next-line no-unused-vars
-LocalizationStrategy.prototype.getLocaleString = function(locale, str) {
-    throw new AbstractMethodError();
-};
-/**
- * Sets localization data for the specified locale
- * @param {string} locale - A string which represents the target locale
- * @param {Object} data - An object which represents a collection of value-key pairs that are going to be used as localization data
- * @param {boolean=} shouldMerge - A boolean value which indicates whether the specified localization data will be appended to existing localization data or not.
- * @abstract
- */
-// eslint-disable-next-line no-unused-vars
-LocalizationStrategy.prototype.setLocaleString = function(locale, data, shouldMerge) {
-    throw new AbstractMethodError();
-};
-
-var culturesProperty = Symbol('cultures');
-var defaultCultureProperty = Symbol('defaultCulture');
-var librariesProperty = Symbol('libraries');
-var defaultLibProperty = "global";
-
-/**
- * @class
- * @constructor
- * @param {HttpApplication} app
- * @augments LocalizationStrategy
- */
-function DefaultLocalizationStrategy(app) {
-    DefaultLocalizationStrategy.super_.bind(this)(app);
-    var configuration = this.getApplication().getConfiguration();
-    this[culturesProperty] = ['en-us'];
-    this[defaultCultureProperty] = 'en-us';
-    this[librariesProperty] = {};
-    if (configuration.settings) {
-        if (configuration.settings && configuration.settings.hasOwnProperty('localization')) {
-            /**
-             * @type {{cultures:Array,default:string}}
-             */
-            var localization = configuration.settings['localization'];
-            if (_.isArray(localization.cultures))
-                this[culturesProperty] = localization.cultures;
-            if (_.isString(localization.default))
-                this[defaultCultureProperty] = localization.default;
+class LocalizationStrategy extends HttpApplicationService {
+    /**
+     * @param {HttpApplication} app
+     */
+    constructor(app) {
+        super(app);
+        if (this.constructor === LocalizationStrategy.prototype.constructor) {
+            throw new AbstractClassError();
         }
     }
 
+    /**
+     * Gets a collection of available cultures
+     * @abstract
+     * @public
+     * @returns {Array.<string>}
+     */
+    getCultures() {
+        throw new AbstractMethodError();
+    }
+
+    /**
+     * Gets the default culture of an HTTP application
+     * @abstract
+     * @public
+     * @returns {string}
+     */
+    getDefaultCulture() {
+        throw new AbstractMethodError();
+    }
+
+    /**
+     * Returns true if the given culture exists in available cultures
+     * @param {string} culture
+     * @returns {boolean}
+     */
+    hasCulture(culture) {
+        Args.notString(culture, 'Culture');
+        return typeof _.find(this.getCultures(), (x) => x === culture) === 'string';
+    }
+
+    /**
+     * Returns the localized string of the given string
+     * @param {string} locale - The target locale
+     * @param {...string} str - The string or key which is going to be localized
+     * @abstract
+     * @returns {*}
+     */
+    // eslint-disable-next-line no-unused-vars
+    getLocaleString(locale, str) {
+        throw new AbstractMethodError();
+    }
+
+    /**
+     * Sets localization data for the specified locale
+     * @param {string} locale - A string which represents the target locale
+     * @param {Object} data - An object which represents a collection of value-key pairs that are going to be used as localization data
+     * @param {boolean=} shouldMerge - A boolean value which indicates whether the specified localization data will be appended to existing localization data or not.
+     * @abstract
+     */
+    // eslint-disable-next-line no-unused-vars
+    setLocaleString(locale, data, shouldMerge) {
+        throw new AbstractMethodError();
+    }
 }
-LangUtils.inherits(DefaultLocalizationStrategy, LocalizationStrategy);
 
 /**
- * Gets a collection of available cultures
- * @public
- * @returns {Array.<string>}
+ * @class
+ * @augments LocalizationStrategy
  */
-DefaultLocalizationStrategy.prototype.getCultures = function() {
-    return this[culturesProperty];
-};
+class DefaultLocalizationStrategy extends LocalizationStrategy {
+    /**
+     * @param {HttpApplication} app
+     */
+    constructor(app) {
+        super(app);
+        const configuration = this.getApplication().getConfiguration();
+        this[culturesProperty] = ['en-us'];
+        this[defaultCultureProperty] = 'en-us';
+        this[librariesProperty] = {};
+        if (configuration.settings && Object.prototype.hasOwnProperty.call(configuration.settings, 'localization')) {
+            /**
+             * @type {{cultures:Array,default:string}}
+             */
+            const localization = configuration.settings['localization'];
+            if (localization != null) {
+                if (_.isArray(localization.cultures)) {
+                    this[culturesProperty] = localization.cultures;
+                }
+                if (_.isString(localization.default)) {
+                    this[defaultCultureProperty] = localization.default;
+                }
+            }
+        }
+    }
 
-/**
- * Gets the default culture of an HTTP application
- * @abstract
- * @public
- * @returns {string}
- */
-DefaultLocalizationStrategy.prototype.getDefaultCulture = function() {
-    return this[defaultCultureProperty];
-};
-/**
- * Resolves localization file path based on the given locale
- * @param {string} locale
- */
-DefaultLocalizationStrategy.prototype.resolveLocalePath = function(locale) {
-    return path.resolve(this.getApplication().getExecutionPath(),_.template('locales/global.${locale}.json')({ locale:locale }));
-};
+    /**
+     * Gets a collection of available cultures
+     * @public
+     * @returns {Array.<string>}
+     */
+    getCultures() {
+        return this[culturesProperty];
+    }
 
-/**
- * Returns the localized string of the given string
- * @param {string} locale - The target locale
- * @param {...*} str - The string or key which is going to be localized
- * @abstract
- * @returns {*}
- */
-// eslint-disable-next-line no-unused-vars
-DefaultLocalizationStrategy.prototype.getLocaleString = function(locale, str) {
-    var lib = 'global';
-    var libraries = this[librariesProperty];
-    var locLibrary;
-    var locText;
-    var args;
-    if (libraries.hasOwnProperty(lib)) {
-        locLibrary = libraries[lib];
-        if (locLibrary.hasOwnProperty(locale)) {
+    /**
+     * Gets the default culture of an HTTP application
+     * @public
+     * @returns {string}
+     */
+    getDefaultCulture() {
+        return this[defaultCultureProperty];
+    }
+
+    /**
+     * Resolves localization file path based on the given locale
+     * @param {string} locale
+     * @returns {string}
+     */
+    resolveLocalePath(locale) {
+        return path.resolve(this.getApplication().getExecutionPath(), _.template('locales/global.${locale}.json')({ locale: locale }));
+    }
+
+    /**
+     * Returns the localized string of the given string
+     * @param {string} locale - The target locale
+     * @param {...*} str - The string or key which is going to be localized
+     * @returns {*}
+     */
+    // eslint-disable-next-line no-unused-vars
+    getLocaleString(locale, str) {
+        const lib = defaultLibProperty;
+        const libraries = this[librariesProperty];
+        let locLibrary;
+        let locText;
+        let args;
+        if (Object.prototype.hasOwnProperty.call(libraries, lib)) {
+            locLibrary = libraries[lib];
+            if (Object.prototype.hasOwnProperty.call(locLibrary, locale)) {
+                // get localized text
+                locText = locLibrary[locale][str] || str;
+                // get arguments for final text
+                args = Array.prototype.slice.call(arguments, 1);
+                // replace the first arguments with the localized text
+                args[0] = locText;
+                // format text
+                return sprintf.apply(sprintf, args);
+            }
+        }
+        let libraryFile;
+        try {
+            libraryFile = this.resolveLocalePath(locale);
+        }
+        catch (err) {
+            if (err.code === 'ENOENT' || err.code === 'MODULE_NOT_FOUND') {
+                TraceUtils.debug('Cannot find localization module' + libraryFile + '.');
+                return str;
+            }
+            throw err;
+        }
+        try {
+            if (Object.prototype.hasOwnProperty.call(libraries, lib)) {
+                locLibrary = libraries[lib];
+            } else {
+                locLibrary = libraries[lib] = {};
+            }
+            locLibrary[locale] = require(libraryFile);
             // get localized text
-            locText =  locLibrary[locale][str] || str;
+            locText = locLibrary[locale][str] || str;
             // get arguments for final text
             args = Array.prototype.slice.call(arguments, 1);
             // replace the first arguments with the localized text
@@ -166,150 +193,124 @@ DefaultLocalizationStrategy.prototype.getLocaleString = function(locale, str) {
             // format text
             return sprintf.apply(sprintf, args);
         }
-    }
-    var libraryFile;
-    try {
-        libraryFile = this.resolveLocalePath(locale);
-    }
-    catch(err) {
-        if (err.code === 'ENOENT' || err.code === 'MODULE_NOT_FOUND') {
-            TraceUtils.debug('Cannot find localization module' + libraryFile + '.');
-            return str;
+        catch (err) {
+            if (err.code === 'ENOENT' || err.code === 'MODULE_NOT_FOUND') {
+                TraceUtils.debug('Cannot find localization module' + libraryFile + '.');
+                return str;
+            }
+            throw err;
         }
-        throw err;
     }
-    try {
 
-        if (libraries.hasOwnProperty(lib))
-            locLibrary = libraries[lib];
-        else
-            locLibrary = libraries[lib] = { };
-        locLibrary[locale] = require(libraryFile);
-        // get localized text
-        locText = locLibrary[locale][str] || str;
-        // get arguments for final text
-        args = Array.prototype.slice.call(arguments, 1);
-        // replace the first arguments with the localized text
-        args[0] = locText;
-        // format text
-        return sprintf.apply(sprintf, args);
-    }
-    catch (err) {
-        if (err.code === 'ENOENT' || err.code === 'MODULE_NOT_FOUND') {
-            TraceUtils.debug('Cannot find localization module' + libraryFile + '.');
-            return str;
+    /**
+     * Sets localization data for the specified locale
+     * @param {string} locale - A string which represents the target locale
+     * @param {Object} data - An object which represents a collection of value-key pairs that are going to be used as localization data
+     * @param {boolean=} shouldMerge - A boolean value which indicates whether the specified localization data will be appended to existing localization data or not.
+     * If parameter is missing the specified data will be merged.
+     */
+    setLocaleString(locale, data, shouldMerge) {
+        const libraries = this[librariesProperty];
+        // check if the given locale exists in application locales
+        if (this.getCultures().indexOf(locale) < 0) {
+            throw new Error('Invalid locale. The specified locale does not exist in application locales.');
         }
-        throw err;
+        // validate locale data libraries["global"]["en-us"]
+        libraries[defaultLibProperty] = libraries[defaultLibProperty] || {};
+        libraries[defaultLibProperty][locale] = libraries[defaultLibProperty][locale] || {};
+        if (typeof shouldMerge === 'undefined' || shouldMerge) {
+            _.assign(libraries[defaultLibProperty][locale], data);
+        }
+        else {
+            libraries[defaultLibProperty][locale] = data;
+        }
     }
-};
-
-/**
- * Sets localization data for the specified locale
- * @param {string} locale - A string which represents the target locale
- * @param {Object} data - An object which represents a collection of value-key pairs that are going to be used as localization data
- * @param {boolean=} shouldMerge - A boolean value which indicates whether the specified localization data will be appended to existing localization data or not.
- * If parameter is missing the specified data will be merged.
- */
-DefaultLocalizationStrategy.prototype.setLocaleString = function(locale, data, shouldMerge) {
-    var libraries = this[librariesProperty];
-    //check if the given locale exists in application locales
-    if (this.getCultures().indexOf(locale)<0) {
-        throw new Error('Invalid locale. The specified locale does not exist in application locales.');
-    }
-    //validate locale data libraries["global"]["en-us"]
-    libraries[defaultLibProperty] = libraries[defaultLibProperty] || {};
-    libraries[defaultLibProperty][locale] = libraries[defaultLibProperty][locale] || {};
-    if (typeof shouldMerge === 'undefined' || shouldMerge) {
-        _.assign(libraries[defaultLibProperty][locale], data);
-    }
-    else {
-        libraries[defaultLibProperty][locale] = data;
-    }
-};
+}
 
 /**
  * @class
- * @constructor
- * @param {HttpApplication} app
- * @augments LocalizationStrategy
+ * @augments DefaultLocalizationStrategy
  */
-function I18nLocalizationStrategy(app) {
-    I18nLocalizationStrategy.super_.bind(this)(app);
-    // get application locales and default locales
-    var configuration = this.getApplication().getConfiguration();
-    // get i18n options
-    var options = _.assign({
-        "locales": [ "en" ],
-        "defaultLocale": "en",
-        "directory": path.resolve(this.getApplication().getExecutionPath(),'i18n'),
-        "autoReload": false
-    }, configuration.getSourceAt('settings/i18n'));
-    // set options
-    this[culturesProperty] = options.locales;
-    this[defaultCultureProperty] = options.defaultLocale;
-    i18n.configure(options);
+class I18nLocalizationStrategy extends DefaultLocalizationStrategy {
+    /**
+     * @param {HttpApplication} app
+     */
+    constructor(app) {
+        super(app);
+        // get application locales and default locales
+        const configuration = this.getApplication().getConfiguration();
+        // get i18n options
+        const options = _.assign({
+            'locales': [ 'en' ],
+            'defaultLocale': 'en',
+            'directory': path.resolve(this.getApplication().getExecutionPath(), 'i18n'),
+            'autoReload': false
+        }, configuration.getSourceAt('settings/i18n'));
+        // set options
+        this[culturesProperty] = options.locales;
+        this[defaultCultureProperty] = options.defaultLocale;
+        i18n.configure(options);
+    }
+
+    /**
+     * Returns the localized string of the given string
+     * @param {string} locale - The target locale
+     * @param {...*} str - The string or key which is going to be localized
+     * @returns {string}
+     */
+    // eslint-disable-next-line no-unused-vars
+    getLocaleString(locale, str) {
+        return i18n.__.apply({
+            locale: locale
+        }, Array.prototype.slice.call(arguments, 1));
+    }
+
+    /**
+     * Resolves localization file path based on the given locale
+     * @param {string} locale
+     * @returns {string}
+     */
+    resolveLocalePath(locale) {
+        if (typeof locale !== 'string') {
+            throw new Error('Invalid locale parameter. Expected string.');
+        }
+        return path.resolve(this.getApplication().getExecutionPath(), _.template('i18n/${locale}.json')({ locale: locale.substr(0, 2) }));
+    }
+
+    /**
+     * Gets an array of strings which represents the available cultures
+     * @returns {Array<string>}
+     */
+    getCultures() {
+        return this[culturesProperty];
+    }
+
+    /**
+     * Gets the default culture of an HTTP application
+     * @public
+     * @returns {string}
+     */
+    getDefaultCulture() {
+        return this[defaultCultureProperty];
+    }
+
+    /**
+     * Sets localization data for the specified locale
+     * @param {string} locale - A string which represents the target locale
+     * @param {Object} data - An object which represents a collection of value-key pairs that are going to be used as localization data
+     * @param {boolean=} shouldMerge - A boolean value which indicates whether the specified localization data will be appended to existing localization data or not.
+     * If parameter is missing the specified data will be merged.
+     */
+    // eslint-disable-next-line no-unused-vars
+    setLocaleString(locale, data, shouldMerge) {
+        // get catalog and merge data
+        const catalog = i18n.getCatalog(locale);
+        _.assign(catalog, data);
+    }
 }
-LangUtils.inherits(I18nLocalizationStrategy, DefaultLocalizationStrategy);
-
-/**
- * Returns the localized string of the given string
- * @param {string} locale - The target locale
- * @param {...*} str - The string or key which is going to be localized
- * @abstract
- * @returns {string}
- */
-/* eslint-disable-next-line no-unused-vars */
-I18nLocalizationStrategy.prototype.getLocaleString = function(locale, str) {
-    return i18n.__.apply({
-        locale: locale
-    }, Array.prototype.slice.call(arguments, 1));
-};
-
-I18nLocalizationStrategy.prototype.resolveLocalePath = function(locale) {
-    if (typeof locale !== 'string') {
-        throw new Error('Invalid locale parameter. Expected string.');
-    }
-    return path.resolve(this.getApplication().getExecutionPath(),_.template('i18n/${locale}.json')({ locale:locale.substr(0,2) }));
-};
-/**
- * Gets an array of strings which represents the available cultures
- * @returns {Array<string>}
- */
-I18nLocalizationStrategy.prototype.getCultures = function() {
-    return this[culturesProperty];
-};
-
-/**
- * Gets the default culture of an HTTP application
- * @abstract
- * @public
- * @returns {string}
- */
-I18nLocalizationStrategy.prototype.getDefaultCulture = function() {
-    return this[defaultCultureProperty];
-};
-
-/**
- * Sets localization data for the specified locale
- * @param {string} locale - A string which represents the target locale
- * @param {Object} data - An object which represents a collection of value-key pairs that are going to be used as localization data
- * @param {boolean=} shouldMerge - A boolean value which indicates whether the specified localization data will be appended to existing localization data or not.
- * If parameter is missing the specified data will be merged.
- */
-I18nLocalizationStrategy.prototype.setLocaleString = function(locale, data, shouldMerge) {
-    // get catalog
-    var catalog = i18n.getCatalog(locale);
-    // if data should be merged
-    if (typeof shouldMerge === 'undefined' || shouldMerge) {
-        _.assign(catalog, data);
-    }
-    else {
-        _.assign(catalog, data);
-    }
-};
 
 module.exports = {
     LocalizationStrategy,
     DefaultLocalizationStrategy,
     I18nLocalizationStrategy
-}
+};

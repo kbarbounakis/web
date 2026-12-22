@@ -16,6 +16,8 @@ export declare abstract class LocalizationStrategy extends HttpApplicationServic
 export declare class DefaultLocalizationStrategy extends LocalizationStrategy {
     getCultures(): Array<string>;
 
+    resolveLocalePath(locale: string): string;
+
     getDefaultCulture(): string;
 
     getLocaleString(locale: string, ...str: Array<any>): string;

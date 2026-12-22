@@ -1,31 +1,34 @@
-// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2025, THEMOST LP All rights reserved
+// @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
 import {IncomingMessage, ServerResponse, RequestListener} from "http";
 import {HttpContext} from "./context";
 import {HttpConfiguration} from "./config";
 import {AuthStrategy, EncryptionStrategy} from "./handlers/auth";
 import {LocalizationStrategy} from "./localization";
-import {SequentialEventEmitter} from "@themost/common";
+import {ApplicationBase, ConfigurationBase, SequentialEventEmitter} from "@themost/common";
 
 declare interface ApplicationOptions {
-    port?: number|string;
+    port?: number | string;
     bind?: string;
-    cluster?: number|string;
+    cluster?: number | string;
 }
 
 export declare interface HttpControllerConfiguration {
-    configure(app:HttpApplication);
+    configure(app: HttpApplication): void;
 }
 
 // tslint:disable-next-line:ban-types
 declare type ServiceConstructor<T> = Function & { prototype: T };
 
 export declare class HttpContextProvider {
-    constructor (app:HttpApplication);
-    create(req:IncomingMessage, res: ServerResponse):HttpContext;
+    constructor(app: HttpApplication);
+
+    create(req: IncomingMessage, res: ServerResponse): HttpContext;
 }
 
-export declare class HttpApplication extends SequentialEventEmitter {
-    constructor (executionPath:string);
+export declare class HttpApplication extends SequentialEventEmitter implements ApplicationBase {
+    constructor(executionPath: string);
+
+    readonly configuration: ConfigurationBase;
 
     static getCurrent():HttpApplication;
 
@@ -40,23 +43,23 @@ export declare class HttpApplication extends SequentialEventEmitter {
     init(): HttpApplication;
     mapPath(arg: string): string;
     resolveUrl(appRelativeUrl: string): string;
-    resolveETag(file: string, callback: (err?: Error, res?: string) => void);
+    resolveETag(file: string, callback: (err?: Error, res?: string) => void): void;
     resolveMime(request: IncomingMessage): string;
-    processRequest(context: HttpContext, callback: (err?: Error) => void);
+    processRequest(context: HttpContext, callback: (err?: Error) => void): void;
     db(): any;
     getContextProvider(): HttpContextProvider;
     createContext(request: IncomingMessage, response: ServerResponse): HttpContext;
-    executeExternalRequest(options: any,data: any, callback: (err?: Error, res?: any) => void);
-    execute (fn: (context: HttpContext) => void);
-    unattended (fn: (context: HttpContext) => void);
-    executeRequest(options: any,  callback: (err?: Error, res?: any) => void);
-    start(options?: ApplicationOptions);
+    executeExternalRequest(options: any,data: any, callback: (err?: Error, res?: any) => void): void;
+    execute (fn: (context: HttpContext) => void): void;
+    unattended (fn: (context: HttpContext) => void): void;
+    executeRequest(options: any,  callback: (err?: Error, res?: any) => void): void;
+    start(options?: ApplicationOptions): void;
     runtime(): RequestListener;
-    useController(name: string, controllerCtor: Function);
-    useStrategy(serviceCtor: Function, strategyCtor: Function);
-    useService(serviceCtor: Function);
-    hasStrategy(serviceCtor: Function);
-    hasService(serviceCtor: Function);
+    useController(name: string, controllerCtor: Function): this;
+    useStrategy(serviceCtor: Function, strategyCtor: Function): this;
+    useService(serviceCtor: Function): this;
+    hasStrategy(serviceCtor: Function): boolean;
+    hasService(serviceCtor: Function): boolean;
     getStrategy<T>(serviceCtor: ServiceConstructor<T>): T;
     getService<T>(serviceCtor: ServiceConstructor<T>): T;
 }

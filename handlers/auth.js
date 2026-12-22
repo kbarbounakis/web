@@ -161,13 +161,14 @@ AuthHandler.createInstance = function() {
  * @augments HttpApplicationService
  * @param {HttpApplication} app
  */
-function AuthStrategy(app) {
-    AuthStrategy.super_.bind(this)(app);
-    if (this.constructor === AuthStrategy.prototype.constructor) {
-        throw new AbstractClassError();
+class AuthStrategy extends HttpApplicationService {
+    constructor(app) {
+        super(app);
+        if (new.target === AuthStrategy) {
+            throw new AbstractClassError();
+        }
     }
 }
-LangUtils.inherits(AuthStrategy, HttpApplicationService);
 
 // noinspection JSUnusedLocalSymbols,JSUnusedGlobalSymbols
 /**
@@ -244,23 +245,24 @@ AuthStrategy.prototype.getOptions = function() {
  * @augments AuthStrategy
  * @param {HttpApplication} app
  */
-function DefaultAuthStrategy(app) {
-    DefaultAuthStrategy.super_.bind(this)(app);
-    //get cookie name (from configuration)
-    this[optionsProperty] = {
-        "name":".MAUTH",
-        "slidingExpiration": false,
-        "expirationTimeout":420,
-        "unattendedExecutionAccount":RandomUtils.randomChars(16)
-    };
-    //get keys
-    var keys = _.keys(this[optionsProperty]);
-    //pick authSetting based on the given keys
-    var authSettings = _.pick(app.getConfiguration().settings.auth, keys);
-    //and assign properties to default
-    _.assign(this[optionsProperty], authSettings);
+class DefaultAuthStrategy extends AuthStrategy {
+    constructor(app) {
+        super(app);
+        //get cookie name (from configuration)
+        this[optionsProperty] = {
+            "name":".MAUTH",
+            "slidingExpiration": false,
+            "expirationTimeout":420,
+            "unattendedExecutionAccount":RandomUtils.randomChars(16)
+        };
+        //get keys
+        var keys = _.keys(this[optionsProperty]);
+        //pick authSetting based on the given keys
+        var authSettings = _.pick(app.getConfiguration().settings.auth, keys);
+        //and assign properties to default
+        _.assign(this[optionsProperty], authSettings);
+    }
 }
-LangUtils.inherits(DefaultAuthStrategy, AuthStrategy);
 
 /**
  * Gets the options of this authentication strategy
@@ -403,13 +405,14 @@ DefaultAuthStrategy.prototype.getUnattendedExecutionAccount = function() {
  * @augments HttpApplicationService
  * @param {HttpApplication} app
  */
-function EncryptionStrategy(app) {
-    EncryptionStrategy.super_.bind(this)(app);
-    if (this.constructor === EncryptionStrategy.prototype.constructor) {
-        throw new AbstractClassError();
+class EncryptionStrategy extends HttpApplicationService {
+    constructor(app) {
+        super(app);
+        if (new.target === EncryptionStrategy) {
+            throw new AbstractClassError();
+        }
     }
 }
-LangUtils.inherits(EncryptionStrategy, HttpApplicationService);
 
 // noinspection JSUnusedLocalSymbols,JSUnusedGlobalSymbols
 /**
@@ -443,12 +446,13 @@ var cryptoProperty = Symbol('crypto');
  * @augments HttpApplicationService
  * @param {HttpApplication} app
  */
-function DefaultEncryptionStrategy(app) {
-    DefaultEncryptionStrategy.super_.bind(this)(app);
-    this[cryptoProperty] = { };
-    _.assign(this[cryptoProperty], app.getConfiguration().settings.crypto);
+class DefaultEncryptionStrategy extends EncryptionStrategy {
+    constructor(app) {
+        super(app);
+        this[cryptoProperty] = { };
+        _.assign(this[cryptoProperty], app.getConfiguration().settings.crypto);
+    }
 }
-LangUtils.inherits(DefaultEncryptionStrategy, EncryptionStrategy);
 /**
  * @returns {*}
  */
