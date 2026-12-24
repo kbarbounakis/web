@@ -1,7 +1,4 @@
-import {httpPost} from '../../../decorators';
-
-const { HttpController } = require('../../../index');
-const { httpGet, httpAction, httpController } = require('../../../decorators');
+const { HttpController, httpGet, httpPost, httpAction, httpController } = require('@themost/web');
 
 @httpController()
 class IndexController extends HttpController {

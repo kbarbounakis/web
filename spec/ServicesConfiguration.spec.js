@@ -1,4 +1,4 @@
-const { HttpApplication, ServicesConfiguration } = require('../index');
+const { HttpApplication, ServicesConfiguration } = require('@themost/web');
 const path = require('path');
 const { finalizeAppAsync } = require('./TestUtils');
 const { TestService, TestStrategy } = require('./app1/services/test-service');

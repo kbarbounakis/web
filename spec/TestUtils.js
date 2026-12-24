@@ -1,5 +1,5 @@
 const {DataCacheStrategy} = require('@themost/data');
-const {CacheStrategy} = require('../cache');
+const {CacheStrategy} = require('@themost/web');
 async function finalizeAppAsync(app) {
     const cache = app.getStrategy(CacheStrategy);
     if (typeof cache.finalize === 'function') {

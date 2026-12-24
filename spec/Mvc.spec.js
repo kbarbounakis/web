@@ -16,7 +16,7 @@ const {
     HttpViewContext,
     HttpController,
     HttpNextResult
-} = require('../mvc');
+} = require('@themost/web');
 
 /**
  * A writable stream which mimics a ServerResponse and collects everything written to it

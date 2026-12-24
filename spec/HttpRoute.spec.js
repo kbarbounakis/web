@@ -1,4 +1,4 @@
-const { HttpRoute } = require('../http-route');
+const { HttpRoute } = require('@themost/web');
 
 describe('HttpRoute', () => {
 

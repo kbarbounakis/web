@@ -1,4 +1,4 @@
-const {HttpApplication} = require('../index');
+const {HttpApplication} = require('@themost/web');
 const path = require('path');
 const { finalizeAppAsync } = require('./TestUtils');
 describe('HttpApplication', () => {

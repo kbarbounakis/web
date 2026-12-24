@@ -1,11 +1,11 @@
 const { resolve } = require('path');
-const { HttpApplication, LocalizationStrategy, DefaultLocalizationStrategy, I18nLocalizationStrategy } = require('../index');
+const { HttpApplication, LocalizationStrategy, DefaultLocalizationStrategy, I18nLocalizationStrategy } = require('@themost/web');
 const { AbstractClassError } = require('@themost/common');
 const { finalizeAppAsync } = require('./TestUtils');
 
 describe('LocalizationStrategy', () => {
     /**
-     * @type {import('../index').HttpApplication}
+     * @type {import('@themost/web').HttpApplication}
      */
     let app;
     beforeAll(async () => {

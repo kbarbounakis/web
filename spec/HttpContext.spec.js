@@ -3,13 +3,13 @@ const { tmpdir } = require('os');
 const { join, resolve } = require('path');
 const { HttpForbiddenError, ModuleLoaderStrategy } = require('@themost/common');
 const { DefaultDataContext } = require('@themost/data');
-const { HttpApplication, HttpContext, EjsEngine } = require('../index');
-const { createInstance } = require('../context');
+const { HttpApplication, HttpContext, EjsEngine } = require('@themost/web');
+const { createInstance } = require('../src/context');
 const { finalizeAppAsync } = require('./TestUtils');
 
 describe('HttpContext', () => {
     /**
-     * @type {import('../index').HttpApplication}
+     * @type {import('@themost/web').HttpApplication}
      */
     let app;
     beforeAll(() => {

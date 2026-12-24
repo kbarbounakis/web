@@ -1,4 +1,4 @@
-const {HttpConsumer} = require('../consumers');
+const {HttpConsumer} = require('@themost/web');
 
 describe('HttpConsumer', () => {
 

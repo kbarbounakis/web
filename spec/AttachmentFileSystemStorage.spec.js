@@ -3,8 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const { Base26Number, FileNotFoundError, RandomUtils } = require('@themost/common');
 const { DataConfigurationStrategy } = require('@themost/data');
-const { HttpApplication } = require('../index');
-const { FileStorage, AttachmentFileSystemStorage } = require('../files');
+const { HttpApplication, FileStorage, AttachmentFileSystemStorage } = require('@themost/web');
 const { finalizeAppAsync } = require('./TestUtils');
 
 /**
@@ -27,7 +26,7 @@ describe('AttachmentFileSystemStorage', () => {
      */
     let app;
     /**
-     * @type {import('../context').HttpContext}
+     * @type {import('@themost/web').HttpContext}
      */
     let context;
     /**

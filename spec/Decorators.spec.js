@@ -1,7 +1,7 @@
 const {HttpBadRequestError, HttpUnauthorizedError, ConfigurationBase} = require('@themost/common');
 const {DataConfigurationStrategy, DataCacheStrategy} = require('@themost/data');
-const {HttpConsumer} = require('../consumers');
 const {
+    HttpConsumer,
     DecoratorError,
     httpGet,
     httpAny,
@@ -19,7 +19,7 @@ const {
     httpAuthorize,
     defineDecorator,
     httpActionConsumer
-} = require('../decorators');
+} = require('@themost/web');
 
 /**
  * @type {ConfigurationBase}

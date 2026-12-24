@@ -1,10 +1,10 @@
 const {resolve} = require('path');
-const { CacheStrategy, HttpApplication } = require('../index');
+const { CacheStrategy, HttpApplication } = require('@themost/web');
 const {finalizeAppAsync} = require('./TestUtils');
 
 describe('CacheStrategy', () => {
     /**
-     * @type {import('../index').HttpApplication}
+     * @type {import('@themost/web').HttpApplication}
      */
     let app;
     beforeAll(async () => {
