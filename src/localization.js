@@ -4,11 +4,8 @@ import path from 'path';
 import { HttpApplicationService } from './types';
 import _ from 'lodash';
 import Symbol from 'symbol';
-import sprintfModule from 'sprintf';
+import { printf } from 'fast-printf';
 import i18n from 'i18n';
-
-// sprintf is a commonjs module without statically analyzable exports
-const { sprintf } = sprintfModule;
 
 const culturesProperty = Symbol('cultures');
 const defaultCultureProperty = Symbol('defaultCulture');
@@ -164,9 +161,9 @@ class DefaultLocalizationStrategy extends LocalizationStrategy {
                 // get arguments for final text
                 args = Array.prototype.slice.call(arguments, 1);
                 // replace the first arguments with the localized text
-                args[0] = locText;
+                args[0] = locText ?? '';
                 // format text
-                return sprintf.apply(sprintf, args);
+                return printf(...args);
             }
         }
         let libraryFile;
@@ -192,9 +189,9 @@ class DefaultLocalizationStrategy extends LocalizationStrategy {
             // get arguments for final text
             args = Array.prototype.slice.call(arguments, 1);
             // replace the first arguments with the localized text
-            args[0] = locText;
+            args[0] = locText ?? '';
             // format text
-            return sprintf.apply(sprintf, args);
+            return printf(...args);
         }
         catch (err) {
             if (err.code === 'ENOENT' || err.code === 'MODULE_NOT_FOUND') {

@@ -3,13 +3,23 @@ import {IncomingMessage, ServerResponse} from 'http';
 import {HttpApplication} from "./app";
 import {HttpConfiguration, HttpRouteConfiguration} from "./config";
 import {DataModel, DefaultDataContext} from '@themost/data';
-import {ClientRequest} from 'http';
+import {Stats} from 'fs';
 
 
-declare interface HttpContextRequest extends ClientRequest {
+export declare interface HttpContextRequest extends IncomingMessage {
 	route?: HttpRouteConfiguration;
-	url?: string;
 	routeData?: Record<string, unknown>;
+	routeIndex?: number;
+	body?: any;
+	query?: Record<string, any>;
+	params?: Record<string, any>;
+	form?: Record<string, any>;
+	files?: Record<string, any>;
+	cookies?: Record<string, any>;
+	session?: any;
+	currentHandler?: any;
+	currentExecutionPath?: string;
+	currentExecutionFileStats?: Stats;
 }
 
 

@@ -7,7 +7,7 @@ import {
     SequentialEventEmitter,
     HtmlWriter
 } from '@themost/common';
-import sprintfModule from 'sprintf';
+import { printf } from 'fast-printf';
 import _ from 'lodash';
 import { XSerializer } from '@themost/xml';
 import path from 'path';
@@ -18,8 +18,7 @@ import async from 'async';
 import { PassThrough } from 'stream';
 import Symbol from 'symbol';
 import { getViewEngineModule } from './engines';
-// sprintf is a commonjs module without statically analyzable exports
-const { sprintf } = sprintfModule;
+
 const dataProperty = Symbol('data');
 
 /**
@@ -444,13 +443,13 @@ function querySharedViewPath(view, extension, callback) {
  * @private
  */
 function queryAbsoluteViewPath(search, controller, view, extension, callback) {
-    let result = path.resolve(search, sprintf('%s/%s.html.%s', controller, view, extension));
+    let result = path.resolve(search, printf('%s/%s.html.%s', controller, view, extension));
     fs.exists(result, function(exists) {
         if (exists)
             return callback(null, result);
         //search for capitalized controller name e.g. person as Person
         const capitalizedController = controller.charAt(0).toUpperCase() + controller.substring(1);
-        result = path.resolve(search, sprintf('%s/%s.html.%s', capitalizedController, view, extension));
+        result = path.resolve(search, printf('%s/%s.html.%s', capitalizedController, view, extension));
         fs.exists(result, function(exists) {
             if (exists)
                 return callback(null, result);

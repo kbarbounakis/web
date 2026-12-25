@@ -49,3 +49,34 @@ export {EjsEngine} from './ejs';
 
 export {ODataJsonResult, ODataModelBuilderConfiguration} from './odata';
 export {ServicesConfiguration} from './services-configuration';
+
+export {
+    HttpBaseController,
+    HttpDataController,
+    HttpDataModelController,
+    HttpLookupController,
+    HttpHiddenController,
+    HttpServiceController
+} from './controllers';
+
+export {
+    AuthHandler,
+    AuthStrategy,
+    DefaultAuthStrategy,
+    EncryptionStrategy,
+    DefaultEncryptionStrategy,
+    BasicAuthHandler,
+    CorsHandler,
+    JsonHandler,
+    MultipartHandler,
+    NodeModulesHandler,
+    NoopHandler,
+    PostHandler,
+    UnknownValue,
+    QuerystringHandler,
+    RestrictAccess,
+    RouteParams,
+    StaticHandler,
+    ViewHandler,
+    XmlHandler
+} from './handlers';

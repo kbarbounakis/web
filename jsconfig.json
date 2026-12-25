@@ -2,12 +2,6 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "@themost/web/controllers": [
-        "./controllers/src/index"
-      ],
-      "@themost/web/handlers": [
-        "./handlers/src/index"
-      ],
       "@themost/web": [
         "./src/index"
       ]

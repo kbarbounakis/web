@@ -1,4 +1,4 @@
-const {XmlHandler} = require('@themost/web/handlers');
+const {XmlHandler} = require('@themost/web');
 const path = require('path');
 const util = require('util');
 describe('XmlHandler', () => {

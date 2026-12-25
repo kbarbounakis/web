@@ -60,7 +60,7 @@ directory.
 
     //# server/controllers/hello-controller.js
     
-    import HttpBaseController from '@themost/web/controllers/base';
+    import {HttpBaseController} from '@themost/web';
     import {httpController,httpGet, httpAction} from '@themost/web/decorators';
     
     @httpController()
@@ -294,7 +294,7 @@ Format | Type |
 
 Route parameters may be passed as action arguments.
 
-    import HttpBaseController from '@themost/web/controllers/base';
+    import {HttpBaseController} from '@themost/web';
     import {httpController,httpGet, httpAction} from '@themost/web/decorators';
     
     @httpController()
@@ -339,7 +339,7 @@ An HTTP controller action may validate any parameter with @httpParam decorator.
 This powerfull decorator allows a final parameter validation before the execution of an HTTP action.
 
     
-    import HttpBaseController from '@themost/web/controllers/base';
+    import {HttpBaseController} from '@themost/web';
     import {httpController,httpGet, httpAction} from '@themost/web/decorators';
     
     @httpController()

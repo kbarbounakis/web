@@ -14,21 +14,10 @@ const externalModules = [
 // match both a module and its sub-paths e.g. @themost/data/data-expand-resolver
 const external = (id) => externalModules.some((name) => id === name || id.startsWith(`${name}/`));
 
-// the packages of this repository
-const packages = {
-    '@themost/web': path.resolve(__dirname, 'src/index.js'),
-    '@themost/web/handlers': path.resolve(__dirname, 'handlers/src/index.js'),
-    '@themost/web/controllers': path.resolve(__dirname, 'controllers/src/index.js')
-};
-
-// resolve @themost/web, @themost/web/handlers and @themost/web/controllers to their sources
-// and relative imports of a directory e.g. ../../src to its index.js
-const resolvePackages = () => ({
-    name: 'resolve-packages',
+// resolve relative imports of a directory e.g. ./handlers to its index.js
+const resolveDirectories = () => ({
+    name: 'resolve-directories',
     resolveId(id, importer) {
-        if (packages[id]) {
-            return packages[id];
-        }
         if (importer && id.startsWith('.')) {
             const index = path.resolve(path.dirname(importer), id, 'index.js');
             return fs.existsSync(index) ? index : null;
@@ -43,13 +32,13 @@ const copyErrorPage = () => ({
     generateBundle() {
         this.emitFile({
             type: 'asset',
-            fileName: 'dist/http-error.html.ejs',
+            fileName: 'http-error.html.ejs',
             source: fs.readFileSync(path.resolve(__dirname, 'src/http-error.html.ejs'))
         });
     }
 });
 
-// application modules (handlers, controllers, extensions etc) are being loaded dynamically
+// application modules (custom handlers, controllers, extensions etc) are being loaded dynamically
 // by using require() which is not available in es modules
 const requireShim = [
     'import { createRequire as __createRequire } from \'module\';',
@@ -59,13 +48,8 @@ const requireShim = [
 ].join('\n');
 
 const output = (format, suffix) => ({
-    dir: '.',
+    file: `dist/index.${suffix}.js`,
     format,
-    entryFileNames: `[name].${suffix}.js`,
-    // shared code must be placed in dist because of the usage of __dirname
-    chunkFileNames: `dist/web.${suffix}.js`,
-    // everything is shared by the three packages
-    manualChunks: () => 'web',
     // es modules require the full path of a sub-module
     paths: {
         '@themost/data/data-expand-resolver': '@themost/data/data-expand-resolver.js'
@@ -73,50 +57,28 @@ const output = (format, suffix) => ({
     sourcemap: true
 });
 
-// handlers and controllers use types of the root package e.g. ../../src/types
-const resolveRootTypes = () => ({
-    name: 'resolve-root-types',
-    resolveId: (id) => id.startsWith('../../src') ? { id: '@themost/web', external: true } : null
-});
-
-const types = (dir) => ({
-    input: `./${dir}src/index.d.ts`,
-    output: {
-        file: `${dir}dist/index.d.ts`,
-        format: 'es'
-    },
-    external: (id) => external(id) || id.startsWith('@themost/web'),
-    plugins: [resolveRootTypes(), dts()]
-});
-
 module.exports = [
-    // The three packages depend on each other (web -> handlers -> controllers -> web).
-    // Build them together in order to share the same classes and keep a valid order of execution.
     {
-        input: {
-            'dist/index': packages['@themost/web'],
-            'handlers/dist/index': packages['@themost/web/handlers'],
-            'controllers/dist/index': packages['@themost/web/controllers']
-        },
+        input: './src/index.js',
         output: [
             output('cjs', 'cjs'),
-            output('esm', 'esm')
-        ].map((item) => item.format === 'esm' ? { ...item, banner: (chunk) => chunk.isEntry ? '' : requireShim } : item),
+            { ...output('esm', 'esm'), banner: requireShim }
+        ],
         external,
         plugins: [
-            resolvePackages(),
+            resolveDirectories(),
             json(),
             babel({ babelHelpers: 'bundled', extensions: ['.js'] }),
             copyErrorPage()
-        ],
-        onwarn(warning, warn) {
-            // circular dependencies between packages are expected
-            if (warning.code !== 'CIRCULAR_DEPENDENCY') {
-                warn(warning);
-            }
-        }
+        ]
     },
-    types(''),
-    types('handlers/'),
-    types('controllers/')
+    {
+        input: './src/index.d.ts',
+        output: {
+            file: 'dist/index.d.ts',
+            format: 'es'
+        },
+        external,
+        plugins: [dts()]
+    }
 ];

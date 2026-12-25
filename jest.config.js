@@ -92,9 +92,7 @@ const config = {
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
   moduleNameMapper: {
-    "^@themost/web$": "<rootDir>/src/index.js",
-    "^@themost/web/controllers$": "<rootDir>/controllers/src/index.js",
-    "^@themost/web/handlers$": "<rootDir>/handlers/src/index.js"
+    "^@themost/web$": "<rootDir>/src/index.js"
   },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
@@ -149,6 +147,9 @@ const config = {
 
   // A list of paths to snapshot serializer modules Jest should use for snapshot testing
   // snapshotSerializers: [],
+
+  // Print log messages without the call site that jest appends to them
+  setupFiles: ["<rootDir>/jest.setup.js"],
 
   // The test environment that will be used for testing
   testEnvironment: "<rootDir>/jest.environment.js",

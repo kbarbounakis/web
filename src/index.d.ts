@@ -18,5 +18,11 @@ export {ODataModelBuilderConfiguration, ODataJsonResult} from './odata';
 
 export {ServicesConfiguration, ServiceConfigurationElement} from './services-configuration';
 
+export * from './decorators';
+
+export * from './controllers';
+
+export * from './handlers';
+
 export function runtime(): void;
 

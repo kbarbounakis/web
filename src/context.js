@@ -8,7 +8,7 @@ import url from 'url';
 import { DefaultDataContext } from '@themost/data';
 import { HttpBadRequestError, HttpForbiddenError, HttpServerError, Args } from '@themost/common';
 import moment from 'moment';
-import { AuthHandler } from '../handlers/src/auth';
+import { AuthHandler } from './handlers/auth';
 import { getViewEngineModule } from './engines';
 
 /**

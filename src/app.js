@@ -24,8 +24,8 @@ import cluster from 'cluster';
 import DEFAULT_APP_CONFIGURATION from './resources/app.json';
 import Symbol from 'symbol';
 import { HttpHandler, HttpApplicationService } from './types';
-import { AuthStrategy, DefaultAuthStrategy, EncryptionStrategy, DefaultEncryptionStrategy, StaticHandler } from '../handlers/src';
-import { getHandlerModule } from './handlers';
+import { AuthStrategy, DefaultAuthStrategy, EncryptionStrategy, DefaultEncryptionStrategy, StaticHandler } from './handlers';
+import { getHandlerModule } from './handler-module';
 import { CacheStrategy, DefaultCacheStrategy } from './cache';
 import { LocalizationStrategy, DefaultLocalizationStrategy } from './localization';
 import { HttpConfiguration } from './config';
@@ -300,10 +300,6 @@ class HttpApplication extends SequentialEventEmitter {
      * @return {HttpApplication}
      */
     init() {
-
-        //initialize basic directives collection
-        const directives = require("./angular/directives");
-        directives.apply(this);
         return this;
     }
 
@@ -553,7 +549,7 @@ class HttpApplication extends SequentialEventEmitter {
 
     /**
      * Creates an instance of HttpContext class.
-     * @param {ClientRequest} request
+     * @param {IncomingMessage} request
      * @param {ServerResponse} response
      * @returns {HttpContext}
      */
@@ -705,7 +701,7 @@ class HttpApplication extends SequentialEventEmitter {
             /*
             IMPORTANT: set response Content-Length to -1 in order to force the default HTTP response format.
             if the content length is unknown (server response does not have this header)
-            in earlier version of node.js <0.11.9 the response contains by default a hexadecimal number that
+            in earlier version of Node.js <0.11.9 the response contains by default a hexadecimal number that
             represents the content length. This number appears exactly after response headers and before response body.
             If the content length is defined the operation omits this hexadecimal value
             e.g. the wrong or custom formatted response
@@ -926,7 +922,7 @@ class HttpApplication extends SequentialEventEmitter {
     }
 
     /**
-     * Registers an application strategy e.g. an singleton service which to be used in application context
+     * Registers an application strategy e.g. a singleton service which to be used in application context
      * @param {Function} serviceCtor
      * @param {Function} strategyCtor
      * @returns HttpApplication
@@ -991,7 +987,7 @@ class HttpApplication extends SequentialEventEmitter {
 /**
  * @private
  * @this HttpApplication
- * @param {ClientRequest} request
+ * @param {IncomingMessage} request
  * @param {ServerResponse} response
  * @param callback
  */
@@ -1064,7 +1060,7 @@ function createRequestInternal(options) {
 
 /**
  * Creates a mock-up server response
- * @param {ClientRequest} req
+ * @param {IncomingMessage} req
  * @returns {ServerResponse|*}
  * @private
  */

@@ -2,7 +2,7 @@
 import {IncomingMessage, ServerResponse, RequestListener} from "http";
 import {HttpContext} from "./context";
 import {HttpConfiguration} from "./config";
-import {AuthStrategy, EncryptionStrategy} from "@themost/web/handlers";
+import {AuthStrategy, EncryptionStrategy} from "./handlers";
 import {LocalizationStrategy} from "./localization";
 import {ApplicationBase, ConfigurationBase, SequentialEventEmitter} from "@themost/common";
 
