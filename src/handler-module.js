@@ -10,7 +10,7 @@ import {
     PostHandler,
     QuerystringHandler,
     RestrictAccess,
-    RouteParams,
+    RouteParamsHandler,
     StaticHandler,
     ViewHandler,
     XmlHandler
@@ -39,7 +39,7 @@ function getHandlerModule(type) {
         case 'post': return PostHandler;
         case 'querystring': return QuerystringHandler;
         case 'restrict-access': return RestrictAccess;
-        case 'route-params': return RouteParams;
+        case 'route-params': return RouteParamsHandler;
         case 'static': return StaticHandler;
         case 'view': return ViewHandler;
         case 'xml': return XmlHandler;

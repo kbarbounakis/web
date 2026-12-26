@@ -75,7 +75,7 @@ export {
     UnknownValue,
     QuerystringHandler,
     RestrictAccess,
-    RouteParams,
+    RouteParamsHandler,
     StaticHandler,
     ViewHandler,
     XmlHandler

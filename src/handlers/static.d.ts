@@ -4,15 +4,15 @@ import {HttpContext} from "../context";
 
 export declare class StaticHandler implements ValidateRequestHandler,
     MapRequestHandler,
-    PostMapRequestHandler,
     ProcessRequestHandler {
-    mapRequest(context: HttpContext, callback: (err?: Error) => void);
 
-    postMapRequest(context: HttpContext, callback: (err?: Error) => void);
+    constructor(rootDir: string);
 
-    processRequest(context: HttpContext, callback: (err?: Error) => void);
+    mapRequest(context: HttpContext, callback: (err?: Error) => void): void;
 
-    validateRequest(context: HttpContext, callback: (err?: Error) => void);
+    processRequest(context: HttpContext, callback: (err?: Error) => void): void;
+
+    validateRequest(context: HttpContext, callback: (err?: Error) => void): void;
 
 }
 

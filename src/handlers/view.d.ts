@@ -3,13 +3,11 @@ import {AuthorizeRequestHandler, MapRequestHandler, PostMapRequestHandler, Proce
 import {HttpContext} from "../context";
 
 export declare class ViewHandler implements AuthorizeRequestHandler, MapRequestHandler, PostMapRequestHandler, ProcessRequestHandler {
-    mapRequest(context: HttpContext, callback: (err?: Error) => void);
 
-    postMapRequest(context: HttpContext, callback: (err?: Error) => void);
-
-    processRequest(context: HttpContext, callback: (err?: Error) => void);
-
-    authorizeRequest(context: HttpContext, callback: (err?: Error) => void);
+    mapRequest(context: HttpContext, callback: (err?: Error) => void): void;
+    postMapRequest(context: HttpContext, callback: (err?: Error) => void): void;
+    processRequest(context: HttpContext, callback: (err?: Error) => void): void;
+    authorizeRequest(context: HttpContext, callback: (err?: Error) => void): void;
 
 }
 

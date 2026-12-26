@@ -1,6 +1,6 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
 import { TraceUtils } from '@themost/common';
-import _ from 'lodash';
+import {AuthStrategy} from './auth';
 /**
  * @class
  * @constructor
@@ -40,24 +40,24 @@ class BasicAuthHandler {
     }
 
     authenticateRequest(context, callback) {
-        callback = callback || function() {};
         try {
-            if (context.request && context.request.headers && context.request.headers.hasOwnProperty('authorization')) {
-                /**
-                 * @type {{userName: string, userPassword: string}|*}
-                 */
-                var authorizationArgs = BasicAuthHandler.parseBasicAuthorization(context.request.headers['authorization']);
-                if (_.isNil(authorizationArgs)) {
-                    return callback();
-                }
-                let authStrategy = context.getApplication().getAuthStrategy();
-                return authStrategy.login(context, authorizationArgs.userName, authorizationArgs.userPassword).then(function() {
-                    return callback();
-                }).catch(function(err) {
-                    return callback(err);
-                });
+            const { 'authorization': authorizationHeader } = context.request?.headers;
+            if (authorizationHeader == null) {
+                return callback();
             }
-            return callback();
+            const authorizationArgs = BasicAuthHandler.parseBasicAuthorization(authorizationHeader);
+            if (authorizationArgs == null) {
+                return callback();
+            }
+            const authStrategy = context.application.getService(AuthStrategy);
+            if (authStrategy == null) {
+                return callback();
+            }
+            return authStrategy.login(context, authorizationArgs.userName, authorizationArgs.userPassword).then(function() {
+                return callback();
+            }).catch(function(err) {
+                return callback(err);
+            });
         }
         catch(err) {
             return callback(err);

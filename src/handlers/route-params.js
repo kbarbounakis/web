@@ -1,5 +1,4 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
-import _ from 'lodash';
 /**
  * Extends context parameters by adding the default context params that are defined on the current route, if any
  * @class
@@ -12,21 +11,29 @@ class RouteParamsHandler {
     }
 
     mapRequest(context, callback) {
-        if (_.isNil(context.request)) {
-            return callback();
-        }
-        else if (_.isNil(context.request.route)) {
-            return callback();
-        }
-        else {
-            var route=context.request.route;
+        try {
+            if (context.request == null) {
+                return callback();
+            }
+            else if (context.request.route == null) {
+                return callback();
+            }
+            const {route} = context.request;
             //extend params
             context.params = context.params || {};
-            if (typeof route.params === 'object' && route.params!==null) {
-                var keys = Object.keys(route.params);
-                keys.forEach(function(key) { context.params[key] = route.params[key] });
+            if (route && typeof route.params === 'object' && route.params != null) {
+                const keys = Object.keys(route.params);
+                keys.forEach(function(key) {
+                    if (Object.prototype.hasOwnProperty.call(context.params, key)) {
+                        Object.assign(context.params, {
+                            [key]: route.params[key]
+                        });
+                    }
+                });
             }
             return callback();
+        } catch (err) {
+            return callback(err);
         }
     }
 }
@@ -40,6 +47,6 @@ function createInstance() {
 }
 
 export {
-    RouteParamsHandler as RouteParams,
+    RouteParamsHandler,
     createInstance
 };

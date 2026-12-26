@@ -2,9 +2,9 @@
 import {MapRequestHandler} from "../types";
 import {HttpContext} from "../context";
 
-export declare class RouteParams implements MapRequestHandler {
-    mapRequest(context: HttpContext, callback: (err?: Error) => void);
+export declare class RouteParamsHandler implements MapRequestHandler {
+    mapRequest(context: HttpContext, callback: (err?: Error) => void): void;
 
 }
 
-export declare function createInstance(): RouteParams;
+export declare function createInstance(): RouteParamsHandler;

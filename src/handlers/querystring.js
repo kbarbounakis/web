@@ -2,7 +2,7 @@
 import _ from 'lodash';
 import querystring from 'querystring';
 /**
- * Provides a case insensitive attribute getter
+ * Provides a case-insensitive attribute getter
  * @param name
  * @returns {*}
  * @private
@@ -11,7 +11,7 @@ function caseInsensitiveAttribute(name) {
     if (typeof name === 'string') {
         if (this[name])
             return this[name];
-        //otherwise make a case insensitive search
+        //otherwise make a case-insensitive search
         var re = new RegExp('^' + name + '$','i');
         var p = Object.keys(this).filter(function(x) { return re.test(x); })[0];
         if (p)

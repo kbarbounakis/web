@@ -1,19 +1,24 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
-import { HttpBadRequestError } from '@themost/common';
+import {HttpBadRequestError} from '@themost/common';
 import raw from 'raw-body';
-import { DOMParser } from '@xmldom/xmldom';
+import {DOMParser} from '@xmldom/xmldom';
 import contentTypeParser from 'content-type';
-import _ from 'lodash';
 
-function hasXmlContent(request) {
-    if (typeof request.headers['content-type'] !== 'string') {
+function isXmlContentType(request) {
+    const {'content-type': contentTypeHeader} = request.headers;
+    if (typeof contentTypeHeader !== 'string') {
         return false;
     }
-    var contentType = contentTypeParser.parse(request.headers['content-type']);
-    if (typeof contentType === 'undefined' || contentType === null) {
+    const contentType = contentTypeParser.parse(contentTypeHeader);
+    if (contentType == null) {
         return false;
     }
-    return /(\+xml)|(\/xml)$/i.test(contentType.type) && (request.method !== 'GET');
+    // check if request is read
+    const read = ['GET', 'HEAD', 'OPTIONS', 'DELETE'].includes(request.method.toUpperCase());
+    if (read) {
+        return false;
+    }
+    return /(\+xml)|(\/xml)$/i.test(contentType.type);
 }
 
 /**
@@ -32,16 +37,16 @@ class XmlHandler {
      * @param {Function} callback
      */
     beginRequest(context, callback) {
-        var request = context.request;
-        if (hasXmlContent(request)) {
-            var configurationOptions = context.getApplication().getConfiguration().getSourceAt('settings/xml');
-            var options = _.assign({
+        const {request} = context;
+        if (isXmlContentType(request)) {
+            const configurationOptions = context.application.configuration.getSourceAt('settings/xml');
+            const options = Object.assign({
                 limit: '1mb',
                 encoding: 'utf8'
             }, configurationOptions);
-            var len = request.headers['content-length'];
-            if (len) {
-                options.length = len;
+            const {'content-length': length} = request.headers;
+            if (length) {
+                options.length = length;
             }
             return raw(request, options).then(function (str) {
                 request.body = str;
@@ -58,35 +63,32 @@ class XmlHandler {
      * @param {Function} callback
      */
     validateRequest(context, callback) {
-        var request = context.request;
-        if (hasXmlContent(request)) {
-            //validate xml
-            if (typeof request.body === 'string') {
-    // eslint-disable-next-line no-unused-vars
-                var doc;
-                var parser;
-                var errors = [];
-                try {
-                    parser = new DOMParser({
-                        locator:{
-
-                        },
-                        onError:function(level, msg){
+        try {
+            const {request} = context;
+            if (request) {
+                if (typeof request.body === 'string') {
+                    const errors = [];
+                    const parser = new DOMParser({
+                        locator: {},
+                        onError: function (level, msg) {
                             errors.push(msg);
                         }
                     });
-                    doc = parser.parseFromString(request.body, 'application/xml');
-                    if (errors.length>0) {
-                        return callback(new HttpBadRequestError(errors[0]));
+                    // set request body to parsed xml document
+                    const document = parser.parseFromString(request.body, 'application/xml');
+                    if (errors.length > 0) {
+                        const [error] = errors;
+                        return callback(new HttpBadRequestError(error));
                     }
+                    request.body = document;
+                    return callback();
                 }
-                catch (err) {
-                    return callback(err);
-                }
-                return callback();
             }
+            return callback();
+        } catch (err) {
+            return callback(err);
         }
-        return callback();
+
     }
 }
 

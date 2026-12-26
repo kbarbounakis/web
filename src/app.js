@@ -549,8 +549,8 @@ class HttpApplication extends SequentialEventEmitter {
 
     /**
      * Creates an instance of HttpContext class.
-     * @param {IncomingMessage} request
-     * @param {ServerResponse} response
+     * @param {import('http').IncomingMessage} request
+     * @param {import('http').ServerResponse} response
      * @returns {HttpContext}
      */
     createContext(request, response) {
@@ -614,11 +614,21 @@ class HttpApplication extends SequentialEventEmitter {
 
     /**
      * Executes an internal process
-     * @param {Function(HttpContext)} fn
+     * @param {function(HttpContext): void} fn
      */
     execute(fn) {
         const request = createRequestInternal.call(this);
         fn.call(this, this.createContext(request, createResponseInternal.call(this,request)));
+    }
+
+    /**
+     * Executes an internal process asynchronously
+     * @param {function(HttpContext): Promise<void>} fnAsync
+     */
+    executeAsync(fnAsync) {
+        const req = createRequestInternal.call(this);
+        const res = createResponseInternal.call(this, req);
+        return fnAsync.call(this, this.createContext(req, res));
     }
 
     /**

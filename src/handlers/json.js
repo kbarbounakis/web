@@ -1,9 +1,8 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
 import bodyParser from 'body-parser';
 import { UnknownValue } from './post';
-import _ from 'lodash';
 
-var jsonParser;
+let jsonParser;
 
 function reviveDates(key, value){
     if (typeof value === "string" && UnknownValue.DateTimeRegex.test(value) ) {
@@ -22,18 +21,18 @@ class JsonHandler {
     }
 
     beginRequest(context, callback) {
-        var request = context.request, response = context.response;
+        const request = context.request, response = context.response;
         const { 'content-type': contentType } = request.headers;
         if (/^application\/json/i.test(contentType)) {
             //change: 15-Feb 2016
             //description get JSON body limit from application configuration (settings#json.limit)
             if (typeof jsonParser === 'undefined') {
                 //get application settings
-                var settings = context.application.configuration.settings;
+                const settings = context.application.configuration.settings;
                 //ensure json settings (the default limit is 100kb)
                 settings.json = settings.json || { limit:102400 };
                 //get json parser
-                jsonParser = bodyParser.json(_.assign(settings.json, {
+                jsonParser = bodyParser.json(Object.assign(settings.json, {
                     reviver:reviveDates
                 }));
             }

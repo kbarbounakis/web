@@ -15,7 +15,7 @@ export { NoopHandler } from './noop';
 export { PostHandler, UnknownValue } from './post';
 export { QuerystringHandler } from './querystring';
 export { RestrictAccess } from './restrict-access';
-export { RouteParams } from './route-params';
+export { RouteParamsHandler } from './route-params';
 export { StaticHandler } from './static';
 export { ViewHandler } from './view';
 export { XmlHandler } from './xml';

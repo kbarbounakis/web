@@ -1,10 +1,11 @@
 // @themost-framework 2.0 Codename Blueshift Copyright (c) 2017-2027, THEMOST LP All rights reserved
-import {IncomingMessage, ServerResponse, RequestListener} from "http";
+import {IncomingMessage, ServerResponse} from "http";
 import {HttpContext} from "./context";
 import {HttpConfiguration} from "./config";
 import {AuthStrategy, EncryptionStrategy} from "./handlers";
 import {LocalizationStrategy} from "./localization";
 import {ApplicationBase, ConfigurationBase, SequentialEventEmitter} from "@themost/common";
+import {RequestHandler} from 'express';
 
 declare interface ApplicationOptions {
     port?: number | string;
@@ -54,7 +55,7 @@ export declare class HttpApplication extends SequentialEventEmitter implements A
     unattended (fn: (context: HttpContext) => void): void;
     executeRequest(options: any,  callback: (err?: Error, res?: any) => void): void;
     start(options?: ApplicationOptions): void;
-    runtime(): RequestListener;
+    runtime(): RequestHandler;
     useController(name: string, controllerCtor: Function): this;
     useStrategy(serviceCtor: Function, strategyCtor: Function): this;
     useService(serviceCtor: Function): this;

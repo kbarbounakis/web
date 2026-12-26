@@ -3,7 +3,7 @@ import {BeginRequestHandler} from "../types";
 import {HttpContext} from "../context";
 
 export declare class JsonHandler implements BeginRequestHandler{
-    beginRequest(context: HttpContext, callback: (err?: Error) => void);
+    beginRequest(context: HttpContext, callback: (err?: Error) => void): void;
 
 }
 

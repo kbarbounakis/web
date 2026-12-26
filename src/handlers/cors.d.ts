@@ -3,7 +3,7 @@ import {PostMapRequestHandler} from "../types";
 import {HttpContext} from "../context";
 
 export declare class CorsHandler implements PostMapRequestHandler {
-    postMapRequest(context: HttpContext, callback: (err?: Error) => void);
+    postMapRequest(context: HttpContext, callback: (err?: Error) => void): void;
 
 }
 

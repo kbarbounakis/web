@@ -4,6 +4,7 @@ import url from 'url';
 import { printf } from 'fast-printf';
 import async from 'async';
 import fs from 'fs';
+// noinspection ES6PreferShortImport
 import { HttpRoute } from '../http-route';
 import { LangUtils, TraceUtils, HttpError, HttpNotFoundError } from '@themost/common';
 import path from 'path';
@@ -12,7 +13,8 @@ import { HttpConsumer } from '../consumer';
 import { HttpResult, HttpNextResult } from '../mvc';
 import Q from 'q';
 import accepts from 'accepts';
-import { HttpBaseController } from '../controllers/base';
+// noinspection ES6PreferShortImport
+import { HttpBaseController } from '../controllers';
 
 var STR_CONTROLLER_FILE = './%s-controller.js';
 var STR_CONTROLLER_RELPATH = '/controllers/%s-controller.js';
@@ -292,74 +294,6 @@ class ViewHandler {
             return callback(error);
         }
     }
-
-    preflightRequest(context, callback) {
-        try {
-            if (context && (context.request.currentHandler instanceof ViewHandler)) {
-                //set the default origin (with wildcard)
-                var allowCredentials = true,
-                    allowOrigin="*",
-                    allowHeaders = "Origin, X-Requested-With, Content-Type, Content-Language, Accept, Accept-Language, Authorization",
-                    allowMethods = "GET, OPTIONS, PUT, POST, PATCH, DELETE";
-                /**
-                 * @private
-                 * @type {{allowOrigin:string,allowHeaders:string,allowCredentials:Boolean,allowMethods:string,allow:string}|*}
-                 */
-                var route = context.request.route;
-                if (route) {
-                    if (typeof route.allowOrigin !== 'undefined')
-                        allowOrigin = route.allowOrigin;
-                    if (typeof route.allowHeaders !== 'undefined')
-                        allowHeaders = route.allowHeaders;
-                    if (typeof route.allowCredentials !== 'undefined')
-                        allowCredentials = route.allowCredentials;
-                    if ((typeof route.allowMethods !== 'undefined') || (typeof route.allow !== 'undefined'))
-                        allowMethods = route.allow || route.allowMethods;
-                }
-                //ensure header names
-                var headerNames = context.response["_headerNames"] || { };
-                //1. Access-Control-Allow-Origin
-                if (typeof headerNames["access-control-allow-origin"] === 'undefined') {
-                    //if request contains origin header
-                    if (context.request.headers.origin) {
-                        if (allowOrigin === "*") {
-                            //set access-control-allow-origin header equal to request origin header
-                            context.response.setHeader("Access-Control-Allow-Origin", context.request.headers.origin);
-                        }
-                        else if (allowOrigin.indexOf(context.request.headers.origin)>-1) {
-                            context.response.setHeader("Access-Control-Allow-Origin", context.request.headers.origin);
-                        }
-                    }
-                    else {
-                        //set access-control-allow-origin header equal to the predefined origin header
-                        context.response.setHeader("Access-Control-Allow-Origin", "*");
-                    }
-                }
-                //2. Access-Control-Allow-Origin
-                if (typeof headerNames["access-control-allow-credentials"] === 'undefined') {
-                    context.response.setHeader("Access-Control-Allow-Credentials", allowCredentials);
-                }
-
-                //3. Access-Control-Allow-Headers
-                if (typeof headerNames["access-control-allow-headers"] === 'undefined') {
-                    context.response.setHeader("Access-Control-Allow-Headers", allowHeaders);
-                }
-
-                //4. Access-Control-Allow-Methods
-                if (typeof headerNames["access-control-allow-methods"] === 'undefined') {
-                    context.response.setHeader("Access-Control-Allow-Methods", allowMethods);
-                }
-            }
-            if (typeof callback === 'undefined') { return; }
-            return callback();
-        }
-        catch(e) {
-            if (typeof callback === 'undefined') { throw e; }
-            callback(e);
-        }
-
-    }
-
     /**
      * @param {HttpContext} context
      * @param {Function} callback
